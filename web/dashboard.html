@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpeakOpsX — Dashboard</title>
+<style>
+  :root {
+    --g:   #00ff88;
+    --g2:  rgba(0,255,136,0.08);
+    --bg:  #060b10;
+    --bg2: #0c1420;
+    --bg3: #111d2c;
+    --txt: #e8f4f0;
+    --dim: #4a7060;
+    --d2:  #7aa090;
+    --r:   #ff4455;
+    --a:   #ffaa00;
+    --b:   #4488ff;
+  }
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--txt);font-family:'Courier New',monospace;min-height:100vh;display:flex;flex-direction:column}
+  nav{background:var(--bg2);border-bottom:1px solid rgba(0,255,136,0.08);padding:14px 28px;display:flex;align-items:center;justify-content:space-between}
+  .nav-logo{font-size:18px;font-weight:700;color:var(--g);letter-spacing:-1px;text-decoration:none}
+  .nav-logo span{color:var(--txt)}
+  .nav-right{display:flex;align-items:center;gap:16px}
+  .nav-user{font-size:11px;color:var(--d2);letter-spacing:1px}
+  .nav-btn{padding:6px 16px;border:1px solid rgba(0,255,136,0.2);background:transparent;color:var(--g);font-family:'Courier New',monospace;font-size:11px;letter-spacing:1px;cursor:pointer;border-radius:4px;transition:all .2s}
+  .nav-btn:hover{background:var(--g2)}
+  .layout{flex:1;display:grid;grid-template-columns:220px 1fr;height:calc(100vh - 52px)}
+  .sidebar{background:var(--bg2);border-right:1px solid rgba(255,255,255,0.04);padding:20px 0;overflow-y:auto}
+  .sidebar-section{padding:0 16px;margin-bottom:24px}
+  .sidebar-label{font-size:9px;color:var(--dim);letter-spacing:3px;text-transform:uppercase;margin-bottom:10px;padding:0 8px}
+  .sidebar-item{display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:6px;cursor:pointer;transition:all .2s;font-size:12px;color:var(--d2);border:1px solid transparent;margin-bottom:2px}
+  .sidebar-item:hover{background:var(--g2);color:var(--txt)}
+  .sidebar-item.active{background:var(--g2);color:var(--g);border-color:rgba(0,255,136,0.15)}
+  .icon{font-size:14px;width:18px;text-align:center}
+  .main{overflow-y:auto;padding:28px}
+  .page{display:none}
+  .page.active{display:block}
+  .page-title{font-size:20px;font-weight:700;color:var(--txt);letter-spacing:-1px;margin-bottom:6px}
+  .page-sub{font-size:12px;color:var(--dim);margin-bottom:28px}
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
+  .stat-card{background:var(--bg2);border:1px solid rgba(255,255,255,0.05);border-radius:10px;padding:20px}
+  .stat-label{font-size:10px;color:var(--dim);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px}
+  .stat-val{font-size:32px;font-weight:700;color:var(--g);letter-spacing:-2px;line-height:1}
+  .stat-sub{font-size:11px;color:var(--d2);margin-top:6px}
+  .card{background:var(--bg2);border:1px solid rgba(255,255,255,0.05);border-radius:10px;padding:20px;margin-bottom:20px}
+  .card-title{font-size:11px;color:var(--g);letter-spacing:3px;text-transform:uppercase;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.04);display:flex;justify-content:space-between;align-items:center}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{padding:10px 12px;text-align:left;font-size:10px;color:var(--dim);letter-spacing:2px;border-bottom:1px solid rgba(255,255,255,0.05)}
+  td{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.03);color:var(--d2)}
+  tr:hover td{background:rgba(255,255,255,0.02)}
+  .badge{display:inline-block;padding:2px 8px;border-radius:100px;font-size:10px;letter-spacing:1px}
+  .badge.green{background:rgba(0,255,136,0.1);color:var(--g);border:1px solid rgba(0,255,136,0.2)}
+  .badge.red{background:rgba(255,68,85,0.1);color:var(--r);border:1px solid rgba(255,68,85,0.2)}
+  .badge.amber{background:rgba(255,170,0,0.1);color:var(--a);border:1px solid rgba(255,170,0,0.2)}
+  .badge.blue{background:rgba(68,136,255,0.1);color:var(--b);border:1px solid rgba(68,136,255,0.2)}
+  .conn-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .conn-card{background:var(--bg3);border:1px solid rgba(255,255,255,0.05);border-radius:8px;padding:16px;display:flex;align-items:center;gap:14px}
+  .conn-icon{font-size:22px}
+  .conn-name{font-size:13px;font-weight:700;color:var(--txt);margin-bottom:4px}
+  .alert-item{background:var(--bg3);border-radius:8px;padding:14px 16px;margin-bottom:10px;border-left:3px solid var(--dim)}
+  .alert-item.critical{border-color:var(--r)}
+  .alert-item.high{border-color:var(--a)}
+  .alert-item.medium{border-color:var(--b)}
+  .alert-msg{font-size:12px;color:var(--txt);margin-bottom:4px}
+  .alert-meta{font-size:10px;color:var(--dim)}
+  .exec-row{display:flex;gap:10px;margin-bottom:16px}
+  .exec-input{flex:1;background:var(--bg3);border:1px solid rgba(255,255,255,0.07);color:var(--txt);padding:10px 14px;font-family:'Courier New',monospace;font-size:13px;border-radius:6px;outline:none;transition:border-color .2s}
+  .exec-input:focus{border-color:rgba(0,255,136,0.3)}
+  select.exec-input{cursor:pointer}
+  .exec-btn{padding:10px 20px;background:var(--g);color:var(--bg);border:none;font-family:'Courier New',monospace;font-size:12px;font-weight:700;letter-spacing:1px;border-radius:6px;cursor:pointer;transition:all .2s}
+  .exec-btn:hover{opacity:.9;transform:translateY(-1px)}
+  .out{background:var(--bg3);border:1px solid rgba(0,255,136,0.1);border-radius:8px;padding:16px;font-size:12px;line-height:2;min-height:80px;color:var(--d2)}
+  .ok{color:var(--g)} .err{color:var(--r)} .info{color:var(--dim)}
+  .trend-row{display:flex;align-items:flex-end;gap:4px;height:60px;margin-top:12px}
+  .t-bar{flex:1;background:rgba(0,255,136,0.15);border-radius:2px 2px 0 0;min-height:4px;cursor:pointer}
+  .t-bar:hover{background:rgba(0,255,136,0.3)}
+  .quick-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .row-item{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:12px}
+  @media(max-width:800px){.layout{grid-template-columns:1fr}.sidebar{display:none}.stat-grid{grid-template-columns:repeat(2,1fr)}.conn-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="#" class="nav-logo">Speak<span>OpsX</span></a>
+  <div class="nav-right">
+    <span class="nav-user" id="nav-user">Loading...</span>
+    <button class="nav-btn" onclick="window.open('/docs','_blank')">API DOCS</button>
+    <button class="nav-btn" onclick="logout()">LOGOUT</button>
+  </div>
+</nav>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Main</div>
+      <div class="sidebar-item active" onclick="showPage('overview',this)"><span class="icon">📊</span>Overview</div>
+      <div class="sidebar-item" onclick="showPage('execute',this)"><span class="icon">🎙</span>Execute</div>
+      <div class="sidebar-item" onclick="showPage('incidents',this)"><span class="icon">🚨</span>Incidents</div>
+      <div class="sidebar-item" onclick="showPage('pods',this)"><span class="icon">📦</span>Pods</div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Audit</div>
+      <div class="sidebar-item" onclick="showPage('audit',this)"><span class="icon">📋</span>History</div>
+      <div class="sidebar-item" onclick="showPage('analytics',this)"><span class="icon">📈</span>Analytics</div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Cloud V5</div>
+      <div class="sidebar-item" onclick="showPage('team',this)"><span class="icon">👥</span>Team</div>
+      <div class="sidebar-item" onclick="showPage('billing',this)"><span class="icon">💳</span>Billing</div>
+      <div class="sidebar-item" onclick="showPage('plugins',this)"><span class="icon">🔌</span>Plugins</div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">System</div>
+      <div class="sidebar-item" onclick="showPage('config',this)"><span class="icon">⚙️</span>Config</div>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <!-- OVERVIEW -->
+    <div class="page active" id="page-overview">
+      <div class="page-title">Overview</div>
+      <div class="page-sub" id="ov-sub">Loading...</div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-label">Commands</div><div class="stat-val" id="st-total">—</div><div class="stat-sub">Last 30 days</div></div>
+        <div class="stat-card"><div class="stat-label">Success Rate</div><div class="stat-val" id="st-rate">—</div><div class="stat-sub">Succeeded</div></div>
+        <div class="stat-card"><div class="stat-label">Active Alerts</div><div class="stat-val" id="st-alerts" style="color:var(--r)">—</div><div class="stat-sub">Unresolved</div></div>
+        <div class="stat-card"><div class="stat-label">Plugins</div><div class="stat-val" id="st-plugins">—</div><div class="stat-sub">Loaded</div></div>
+      </div>
+      <div class="card"><div class="card-title">// connectors</div><div class="conn-grid" id="conn-grid"><div style="font-size:12px;color:var(--dim)">Loading...</div></div></div>
+      <div class="card"><div class="card-title">// command trend (14 days)</div><div class="trend-row" id="trend"></div></div>
+    </div>
+
+    <!-- EXECUTE -->
+    <div class="page" id="page-execute">
+      <div class="page-title">Execute Command</div>
+      <div class="page-sub">Run DevOps commands via text</div>
+      <div class="card">
+        <div class="card-title">// command input</div>
+        <div class="exec-row">
+          <input class="exec-input" type="text" id="cmd-text" placeholder="show pod status..." onkeypress="if(event.key==='Enter')runCmd()">
+          <select class="exec-input" id="cmd-env" style="max-width:140px"><option value="staging">staging</option><option value="production">production</option><option value="development">development</option></select>
+          <select class="exec-input" id="cmd-role" style="max-width:180px"><option value="senior_engineer">senior_engineer</option><option value="junior_engineer">junior_engineer</option><option value="admin">admin</option></select>
+          <button class="exec-btn" onclick="runCmd()">RUN →</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+          <input type="checkbox" id="dry-run" style="accent-color:var(--g)">
+          <label for="dry-run" style="font-size:11px;color:var(--dim);cursor:pointer">Dry run mode</label>
+        </div>
+        <div class="card-title">// output</div>
+        <div class="out" id="cmd-out"><span class="info">Ready — enter a command above</span></div>
+        <div class="quick-tags">
+          <button class="nav-btn" onclick="quick('show pod status')">show pod status</button>
+          <button class="nav-btn" onclick="quick('what is broken')">what is broken</button>
+          <button class="nav-btn" onclick="quick('show recent events')">show recent events</button>
+          <button class="nav-btn" onclick="quick('check pipeline status')">pipeline status</button>
+          <button class="nav-btn" onclick="quick('show out of sync apps')">out of sync apps</button>
+          <button class="nav-btn" onclick="quick('show alerts')">show alerts</button>
+          <button class="nav-btn" onclick="quick('show resource usage')">resource usage</button>
+          <button class="nav-btn" onclick="quick('show monitoring dashboard')">monitoring</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- INCIDENTS -->
+    <div class="page" id="page-incidents">
+      <div class="page-title">Incidents</div>
+      <div class="page-sub">Active alerts and auto-diagnosis</div>
+      <div class="card">
+        <div class="card-title">// active alerts <button class="nav-btn" onclick="loadIncidents()">↻ REFRESH</button></div>
+        <div id="alerts-list"><div style="font-size:12px;color:var(--dim)">Loading...</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">// auto diagnosis</div>
+        <div class="exec-row">
+          <input class="exec-input" type="text" id="diag-ns" placeholder="namespace (default)">
+          <button class="exec-btn" onclick="runDiagnosis()">DIAGNOSE →</button>
+        </div>
+        <div class="out" id="diag-out"><span class="info">Enter namespace and click Diagnose</span></div>
+      </div>
+    </div>
+
+    <!-- PODS -->
+    <div class="page" id="page-pods">
+      <div class="page-title">Pods</div>
+      <div class="page-sub">Kubernetes pod status</div>
+      <div class="card">
+        <div class="card-title">// pod list <button class="nav-btn" onclick="loadPods()">↻ REFRESH</button></div>
+        <table><thead><tr><th>NAME</th><th>STATUS</th><th>RESTARTS</th><th>AGE</th><th>NODE</th></tr></thead>
+        <tbody id="pods-tb"><tr><td colspan="5" style="color:var(--dim)">Loading...</td></tr></tbody></table>
+      </div>
+    </div>
+
+    <!-- AUDIT -->
+    <div class="page" id="page-audit">
+      <div class="page-title">Command History</div>
+      <div class="page-sub">All executed commands and outcomes</div>
+      <div class="card">
+        <div class="card-title">// audit log</div>
+        <table><thead><tr><th>TIME</th><th>OPERATION</th><th>ENV</th><th>ROLE</th><th>RISK</th><th>STATUS</th></tr></thead>
+        <tbody id="audit-tb"><tr><td colspan="6" style="color:var(--dim)">Loading...</td></tr></tbody></table>
+      </div>
+    </div>
+
+    <!-- ANALYTICS -->
+    <div class="page" id="page-analytics">
+      <div class="page-title">Analytics</div>
+      <div class="page-sub">Usage statistics and trends</div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-label">Total</div><div class="stat-val" id="an-total">—</div></div>
+        <div class="stat-card"><div class="stat-label">Success</div><div class="stat-val" id="an-success">—</div></div>
+        <div class="stat-card"><div class="stat-label">Failed</div><div class="stat-val" id="an-failed" style="color:var(--r)">—</div></div>
+        <div class="stat-card"><div class="stat-label">Blocked</div><div class="stat-val" id="an-blocked" style="color:var(--a)">—</div></div>
+      </div>
+      <div class="card"><div class="card-title">// top operations</div><div id="top-ops"><div style="font-size:12px;color:var(--dim)">Loading...</div></div></div>
+      <div class="card"><div class="card-title">// environment breakdown</div><div id="env-bd"><div style="font-size:12px;color:var(--dim)">Loading...</div></div></div>
+    </div>
+
+    <!-- TEAM -->
+    <div class="page" id="page-team">
+      <div class="page-title">Team</div>
+      <div class="page-sub">Manage your team members</div>
+      <div class="card"><div class="card-title">// teams</div><div id="teams-list"><div style="font-size:12px;color:var(--dim)">Loading...</div></div></div>
+    </div>
+
+    <!-- BILLING -->
+    <div class="page" id="page-billing">
+      <div class="page-title">Billing</div>
+      <div class="page-sub">Manage your subscription</div>
+      <div class="card"><div class="card-title">// plans</div><div id="plans-list"><div style="font-size:12px;color:var(--dim)">Loading...</div></div></div>
+    </div>
+
+    <!-- PLUGINS -->
+    <div class="page" id="page-plugins">
+      <div class="page-title">Plugins</div>
+      <div class="page-sub">Community connectors</div>
+      <div class="card"><div class="card-title">// loaded plugins</div><div id="plugins-list"><div style="font-size:12px;color:var(--dim)">Loading...</div></div></div>
+    </div>
+
+    <!-- CONFIG -->
+    <div class="page" id="page-config">
+      <div class="page-title">Configuration</div>
+      <div class="page-sub">voice.config.yaml status</div>
+      <div class="card"><div class="card-title">// validation</div><div id="cfg-info"><div style="font-size:12px;color:var(--dim)">Loading...</div></div></div>
+      <div class="card"><div class="card-title">// voice commands</div><div id="intents-list"><div style="font-size:12px;color:var(--dim)">Loading...</div></div></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const API   = window.location.origin;
+const token = localStorage.getItem('speakopsx_token')||'';
+const user  = JSON.parse(localStorage.getItem('speakopsx_user')||'{}');
+
+if (!token) window.location.href='/ui/login.html';
+document.getElementById('nav-user').textContent = user.name||user.email||'User';
+
+function logout(){ localStorage.removeItem('speakopsx_token'); localStorage.removeItem('speakopsx_user'); window.location.href='/ui/login.html'; }
+
+function showPage(name,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(i=>i.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if(el) el.classList.add('active');
+  ({overview:loadOverview,pods:loadPods,audit:loadAudit,analytics:loadAnalytics,
+    incidents:loadIncidents,team:loadTeams,billing:loadBilling,plugins:loadPlugins,config:loadConfig})[name]?.();
+}
+
+async function apicall(path,opts={}){
+  const r=await fetch(API+path,{...opts,headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`,...(opts.headers||{})}});
+  return r.json();
+}
+
+async function loadOverview(){
+  try{
+    const [h,an,al,cn,tr]=await Promise.all([
+      apicall('/health'),apicall('/api/analytics/overview'),
+      apicall('/api/incident/alerts?unresolved_only=true'),
+      apicall('/api/connectors'),apicall('/api/analytics/trends?days=14')
+    ]);
+    document.getElementById('ov-sub').textContent=`v${h.version} · uptime:${h.uptime||'—'} · config:${h.config_loaded?'✓':'✗'} · watcher:${h.watcher_running?'on':'off'}`;
+    document.getElementById('st-total').textContent=an.total||0;
+    document.getElementById('st-rate').textContent=(an.success_rate||0)+'%';
+    document.getElementById('st-alerts').textContent=al.total||0;
+    document.getElementById('st-plugins').textContent=h.plugins_loaded||0;
+    const icons={kubernetes:'☸️',jenkins:'🔧',argocd:'🔁',grafana:'📊'};
+    document.getElementById('conn-grid').innerHTML=(cn.connectors||[]).map(c=>`
+      <div class="conn-card"><div class="conn-icon">${icons[c.name]||'🔌'}</div>
+      <div><div class="conn-name">${c.name}</div>
+      <span class="badge ${c.configured?'green':'red'}">${c.configured?'CONFIGURED':'NOT SET'}</span></div></div>`).join('');
+    const vals=Object.values(tr.trend||{});
+    const max=Math.max(...vals,1);
+    document.getElementById('trend').innerHTML=vals.map(v=>`<div class="t-bar" style="height:${Math.max(4,(v/max)*56)}px" title="${v}"></div>`).join('');
+  }catch(e){console.error(e);}
+}
+
+function quick(cmd){document.getElementById('cmd-text').value=cmd;runCmd();}
+
+async function runCmd(){
+  const text=document.getElementById('cmd-text').value.trim();
+  const env=document.getElementById('cmd-env').value;
+  const role=document.getElementById('cmd-role').value;
+  const dry_run=document.getElementById('dry-run').checked;
+  const out=document.getElementById('cmd-out');
+  if(!text)return;
+  out.innerHTML='<span class="info">Executing...</span>';
+  try{
+    const d=await apicall('/api/execute',{method:'POST',body:JSON.stringify({text,environment:env,user_role:role,dry_run})});
+    if(d.needs_confirmation){
+      const ok=confirm(`Confirm: ${(d.confirmation_reasons||[]).join(', ')}`);
+      if(ok){
+        const r2=await apicall('/api/execute',{method:'POST',body:JSON.stringify({text,environment:env,user_role:role,dry_run,confirm:true})});
+        out.innerHTML=r2.success?`<span class="ok">✓ ${r2.result_summary}</span>`:`<span class="err">✗ ${r2.error}</span>`;
+      }else{out.innerHTML='<span class="info">Cancelled</span>';}
+      return;
+    }
+    if(d.dry_run){out.innerHTML=`<span class="info">[DRY RUN] op:${d.operation} · connector:${d.connector} · risk:${d.risk_level}</span>`;return;}
+    out.innerHTML=d.success?`<span class="ok">✓ ${d.result_summary}</span><br><span class="info">id:${d.request_id}</span>`:`<span class="err">✗ ${d.error||'Failed'}</span>`;
+  }catch(e){out.innerHTML=`<span class="err">✗ ${e.message}</span>`;}
+}
+
+async function loadIncidents(){
+  const d=await apicall('/api/incident/alerts?limit=20');
+  const l=document.getElementById('alerts-list');
+  if(!d.alerts?.length){l.innerHTML='<div style="font-size:12px;color:var(--g)">✓ No active alerts</div>';return;}
+  l.innerHTML=d.alerts.map(a=>`<div class="alert-item ${a.severity||'low'}">
+    <div class="alert-msg">${a.message}</div>
+    <div class="alert-meta">${a.type} · ${(a.timestamp||'').slice(0,19).replace('T',' ')} · <span class="badge ${a.resolved?'green':'red'}">${a.resolved?'RESOLVED':'ACTIVE'}</span></div>
+  </div>`).join('');
+}
+
+async function runDiagnosis(){
+  const ns=document.getElementById('diag-ns').value||'default';
+  const out=document.getElementById('diag-out');
+  out.innerHTML='<span class="info">Diagnosing...</span>';
+  try{
+    const d=await apicall(`/api/incident/diagnose?namespace=${ns}`);
+    out.innerHTML=`<span class="${d.healthy?'ok':'err'}">${d.summary}</span><br>
+      <span class="info">severity:${d.severity} · findings:${d.findings?.length||0}</span>
+      ${(d.suggested_actions||[]).map(a=>`<br><span style="color:var(--a)">→ ${a.reason}</span><br><span class="info">&nbsp;&nbsp;${a.command}</span>`).join('')}`;
+  }catch(e){out.innerHTML=`<span class="err">✗ ${e.message}</span>`;}
+}
+
+async function loadPods(){
+  const d=await apicall('/api/pods');
+  const tb=document.getElementById('pods-tb');
+  if(!d.pods?.length){tb.innerHTML='<tr><td colspan="5" style="color:var(--dim)">No pods found</td></tr>';return;}
+  const c={Running:'green',Pending:'amber',Failed:'red'};
+  tb.innerHTML=d.pods.map(p=>`<tr><td>${p.name}</td><td><span class="badge ${c[p.status]||'blue'}">${p.status}</span></td><td>${p.restarts}</td><td>${p.age}</td><td style="color:var(--dim)">${p.node||'—'}</td></tr>`).join('');
+}
+
+async function loadAudit(){
+  const d=await apicall('/api/audit?last=30');
+  const tb=document.getElementById('audit-tb');
+  if(!d.entries?.length){tb.innerHTML='<tr><td colspan="6" style="color:var(--dim)">No commands yet</td></tr>';return;}
+  const rc={critical:'red',high:'amber',medium:'blue',low:'blue'};
+  tb.innerHTML=[...d.entries].reverse().map(e=>`<tr>
+    <td style="color:var(--dim)">${(e.timestamp||'').slice(0,19).replace('T',' ')}</td>
+    <td>${e.operation||'—'}</td><td>${e.environment||'—'}</td><td>${e.user_role||'—'}</td>
+    <td><span class="badge ${rc[e.risk_level]||'blue'}">${e.risk_level||'—'}</span></td>
+    <td><span class="badge ${e.success?'green':'red'}">${e.success?'OK':'FAIL'}</span></td></tr>`).join('');
+}
+
+async function loadAnalytics(){
+  const d=await apicall('/api/analytics/dashboard');
+  const ov=d.overview||{};
+  document.getElementById('an-total').textContent=ov.total||0;
+  document.getElementById('an-success').textContent=ov.success||0;
+  document.getElementById('an-failed').textContent=ov.failed||0;
+  document.getElementById('an-blocked').textContent=ov.blocked||0;
+  document.getElementById('top-ops').innerHTML=(d.top_operations||[]).map(o=>`<div class="row-item"><span style="color:var(--txt)">${o.operation}</span><span style="color:var(--g)">${o.count}</span></div>`).join('');
+  document.getElementById('env-bd').innerHTML=Object.entries(d.env_breakdown||{}).map(([k,v])=>`<div class="row-item"><span style="color:var(--txt)">${k}</span><span style="color:var(--b)">${v}</span></div>`).join('');
+}
+
+async function loadTeams(){
+  const d=await apicall('/api/teams');
+  const l=document.getElementById('teams-list');
+  if(!d.teams?.length){l.innerHTML='<div style="font-size:12px;color:var(--dim)">No teams yet</div>';return;}
+  l.innerHTML=d.teams.map(t=>`<div style="background:var(--bg3);border-radius:8px;padding:14px;margin-bottom:10px">
+    <div style="font-size:14px;font-weight:700;color:var(--txt);margin-bottom:6px">${t.name}</div>
+    <div style="font-size:11px;color:var(--dim)">Plan:<span class="badge green">${t.plan}</span> · ID:${t.id}</div></div>`).join('');
+}
+
+async function loadBilling(){
+  const d=await apicall('/api/billing/plans');
+  document.getElementById('plans-list').innerHTML=Object.entries(d.plans||{}).map(([n,p])=>`
+    <div style="background:var(--bg3);border-radius:8px;padding:16px;margin-bottom:12px;border:1px solid rgba(255,255,255,0.05)">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+        <span style="font-size:14px;font-weight:700;color:var(--txt);text-transform:uppercase">${n}</span>
+        <span style="color:var(--g)">${p.price}</span>
+      </div>
+      <div style="font-size:11px;color:var(--dim)">Users:${p.limits?.max_users===-1?'∞':p.limits?.max_users} · Clusters:${p.limits?.max_clusters===-1?'∞':p.limits?.max_clusters} · Audit:${p.limits?.audit_retention}d</div>
+    </div>`).join('');
+}
+
+async function loadPlugins(){
+  const d=await apicall('/api/plugins');
+  const l=document.getElementById('plugins-list');
+  if(!d.plugins?.length){l.innerHTML='<div style="font-size:12px;color:var(--dim)">No plugins — set DATADOG_API_KEY, SLACK_WEBHOOK_URL, PAGERDUTY_TOKEN, NEWRELIC_API_KEY</div>';return;}
+  l.innerHTML=d.plugins.map(p=>`
+    <div style="background:var(--bg3);border-radius:8px;padding:14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div style="font-size:13px;font-weight:700;color:var(--txt)">${p.name} <span style="color:var(--dim);font-size:10px">v${p.version}</span></div>
+        <div style="font-size:11px;color:var(--dim);margin-top:4px">${p.description}</div>
+        <div style="font-size:10px;color:var(--dim);margin-top:4px">ops: ${(p.operations||[]).join(', ')}</div>
+      </div>
+      <span class="badge green">LOADED</span>
+    </div>`).join('');
+}
+
+async function loadConfig(){
+  const [cfg,intents]=await Promise.all([apicall('/api/config/validate'),apicall('/api/config/intents')]);
+  document.getElementById('cfg-info').innerHTML=`<div style="font-size:12px;line-height:2.4">
+    <span class="badge ${cfg.valid?'green':'red'}">${cfg.valid?'VALID':'INVALID'}</span><br>
+    Project:<span style="color:var(--g)">${cfg.project||'—'}</span> · Version:${cfg.version||'—'}<br>
+    Envs:<span style="color:var(--b)">${(cfg.environments||[]).join(', ')}</span><br>
+    Connectors:${(cfg.connectors||[]).join(', ')}<br>
+    Intents:<span style="color:var(--g)">${cfg.total_intents||0}</span></div>`;
+  document.getElementById('intents-list').innerHTML=(intents.intents||[]).map(i=>`
+    <div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:11px">
+      <span style="color:var(--g)">${i.intent}</span>
+      <span style="color:var(--dim)"> → ${i.operation} (${i.connector})</span>
+    </div>`).join('');
+}
+
+// init
+loadOverview();
+setInterval(loadOverview,30000);
+</script>
+</body>
+</html>

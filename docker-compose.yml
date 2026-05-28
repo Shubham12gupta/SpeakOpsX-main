@@ -1,0 +1,79 @@
+version: "3.9"
+
+services:
+
+  # ── SpeakOpsX API V5 ──────────────────────────────
+  speakopsx:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: speakopsx-v5
+    ports:
+      - "8000:8000"
+    environment:
+      # Core
+      - SPEAKOPSX_API_KEY=${SPEAKOPSX_API_KEY:-}
+      - SPEAKOPSX_SECRET_KEY=${SPEAKOPSX_SECRET_KEY:-speakopsx-change-me}
+      - SPEAKOPSX_URL=${SPEAKOPSX_URL:-http://localhost:8000}
+      - WATCHER_INTERVAL=${WATCHER_INTERVAL:-30}
+      # Kubernetes
+      - KUBE_API_KEY=${KUBE_API_KEY:-}
+      # Jenkins
+      - JENKINS_URL=${JENKINS_URL:-}
+      - JENKINS_USER=${JENKINS_USER:-admin}
+      - JENKINS_TOKEN=${JENKINS_TOKEN:-}
+      # ArgoCD
+      - ARGOCD_URL=${ARGOCD_URL:-}
+      - ARGOCD_TOKEN=${ARGOCD_TOKEN:-}
+      # Grafana
+      - GRAFANA_URL=${GRAFANA_URL:-}
+      - GRAFANA_TOKEN=${GRAFANA_TOKEN:-}
+      # SSO
+      - GITHUB_CLIENT_ID=${GITHUB_CLIENT_ID:-}
+      - GITHUB_CLIENT_SECRET=${GITHUB_CLIENT_SECRET:-}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
+      # Plugins
+      - DATADOG_API_KEY=${DATADOG_API_KEY:-}
+      - DATADOG_APP_KEY=${DATADOG_APP_KEY:-}
+      - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL:-}
+      - SLACK_BOT_TOKEN=${SLACK_BOT_TOKEN:-}
+      - PAGERDUTY_TOKEN=${PAGERDUTY_TOKEN:-}
+      - NEWRELIC_API_KEY=${NEWRELIC_API_KEY:-}
+      - NEWRELIC_ACCOUNT_ID=${NEWRELIC_ACCOUNT_ID:-}
+    volumes:
+      - ./voice.config.yaml:/app/voice.config.yaml:ro
+      - ./kubeconfig.yaml:/root/.kube/config:ro
+      - speakopsx-data:/root/.speakopsx
+    restart: unless-stopped
+    networks:
+      - speakopsx-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  # ── Nginx ─────────────────────────────────────────
+  nginx:
+    image: nginx:alpine
+    container_name: speakopsx-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./web:/usr/share/nginx/html:ro
+    depends_on:
+      - speakopsx
+    networks:
+      - speakopsx-net
+    restart: unless-stopped
+
+volumes:
+  speakopsx-data:
+
+networks:
+  speakopsx-net:
+    driver: bridge
