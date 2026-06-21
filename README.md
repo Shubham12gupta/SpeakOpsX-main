@@ -2,13 +2,22 @@
 
 > **Talk to your infrastructure. It listens.**
 
-SpeakOps is an open-source, voice-driven DevOps orchestration layer that attaches to any CI/CD pipeline — without rewrites, without migrations. Define your infrastructure commands once in YAML. Execute them with your voice.
+[![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/Version-5.0.0-7c4dff.svg)](https://github.com/shubham12gupta/SpeakOpsX)
+[![Open Source](https://img.shields.io/badge/Open%20Source-❤️-red.svg)](https://github.com/shubham12gupta/SpeakOpsX)
+[![Website](https://img.shields.io/badge/Website-speakopsx.online-0aff8a.svg)](https://www.speakopsx.online)
+
+SpeakOpsX is an open-source, voice-driven DevOps orchestration layer that attaches to any CI/CD pipeline — without rewrites, without migrations. Define your infrastructure commands once in YAML. Execute them with your voice.
+
+🌐 **Website** → [www.speakopsx.online](https://www.speakopsx.online)
+📦 **GitHub** → [github.com/shubham12gupta/SpeakOpsX](https://github.com/shubham12gupta/SpeakOpsX)
+📖 **API Docs** → `http://localhost:8000/docs`
 
 ```bash
-$ speakops listen
+$ speakopsx listen
 
 🎙️  Listening...
-👤  Voice authenticated — Shubham
+👤  Voice authenticated — Shubham (0.94 match)
 🧠  Intent: scale payment-service to 5 replicas
 ⚠️   Production environment detected — confirm?
 ✅  Confirmed — scaling payment-service to 5 replicas
@@ -16,9 +25,6 @@ $ speakops listen
 ```
 
 ---
-<p align="center">
-  <img src="assets/speakops-banner.svg" alt="SpeakOps Terminal" />
-</p>
 
 ## The Problem
 
@@ -31,126 +37,134 @@ The tools we have today either:
 - **Only work in Slack** — Botkube shows you what's happening but won't act
 - **Require a browser** — Rundeck needs you to find the right button while your hands are shaking
 
-**Nobody built the action layer. Until now.**
+**Nobody built the action layer. SpeakOpsX did.**
 
 ---
 
-## What SpeakOps Does
-
-SpeakOps sits on top of your existing pipeline as a voice interface layer.
+## How It Works
 
 ```
 Your Voice
     ↓
-Whisper STT  — locally, securely, offline
+Whisper STT       —  locally, securely, offline
     ↓
-Intent Engine — LLM understands what you mean
+Intent Engine     —  LLM understands what you mean
     ↓
-Safety Layer — confirms before touching production
+Security Gate     —  7-layer zero trust check
     ↓
-Connectors — Kubernetes, Jenkins, ArgoCD, Grafana
+Connectors        —  Kubernetes, Jenkins, ArgoCD, Grafana
     ↓
-Voice Response — tells you what happened
+Voice Response    —  tells you what happened
+    ↓
+Audit Log         —  everything recorded
 ```
 
 No pipeline rewrites. No new infrastructure. Just attach and talk.
 
 ---
-<img width="636" height="624" alt="image" src="https://github.com/user-attachments/assets/a9d3a0d3-af5c-4439-9cdd-868a85e1c5f7" />
 
 ## Core Features
 
 ### 🎙️ Voice Orchestration
-Natural language. No syntax memorization.
 ```
 "Scale up the payment service"         →  kubectl scale
 "Deploy main branch to staging"        →  Jenkins pipeline trigger
 "What's broken right now"              →  auto incident diagnosis
 "Show me the monitoring dashboard"     →  Grafana opens
 "Rollback the last deployment"         →  ArgoCD rollback
+"Check pipeline status"                →  Jenkins job status
+"Show out of sync apps"                →  ArgoCD diff
 ```
 
 ### 📄 Config-Driven Everything
-One YAML file. Engineer defines it once. SpeakOps handles the rest.
-```yaml
-voice_commands:
-  - intent: "scale {service} to {replicas}"
-    action:
-      type: kubernetes
-      operation: scale
-    confirm_in: [production]
-```
+One YAML file. Engineer defines it once. SpeakOpsX handles the rest.
 
 ### 🔐 Voice Biometric Authentication
 Your voice is your password. No third-party services. Fully local.
 ```
 Enrollment  →  speak 3 phrases, voice profile stored encrypted locally
 Every use   →  voice verified before any command executes
-Production  →  strictest threshold — no exceptions
+Production  →  strictest threshold (0.92) — no exceptions
 ```
 
-### 🛡️ 6-Layer Security Stack
+### 🛡️ 7-Layer Security Gate
 ```
 Layer 1  →  Voice Biometric     who is speaking
 Layer 2  →  RBAC                what they can do
 Layer 3  →  Environment Check   where they can do it
 Layer 4  →  Confirmation Gate   double check on production
 Layer 5  →  Blast Radius        block dangerous commands
-Layer 6  →  Audit Trail         everything recorded
+Layer 6  →  Policy Check        forbidden operations
+Layer 7  →  Audit Trail         everything recorded
 ```
 
 ### 🔌 Universal Connectors
 ```
-Kubernetes   →  scale, logs, status, rollback, helm
-Jenkins      →  trigger, status, cancel, logs
-ArgoCD       →  sync, rollback, health, diff
-Grafana      →  dashboards, metrics
-Prometheus   →  queries, alerts
-Vault        →  secrets management
+Kubernetes   →  scale, logs, status, rollback, helm, resource usage
+Jenkins      →  trigger, status, cancel, logs, deploy
+ArgoCD       →  sync, rollback, health, diff, out-of-sync
+Grafana      →  dashboards, metrics, alerts
+Datadog      →  monitors, metrics, mute/unmute       [Plugin V5]
+Slack        →  notifications, incident alerts        [Plugin V5]
+PagerDuty    →  incidents, on-call, acknowledge       [Plugin V5]
+New Relic    →  alerts, deployments, APM              [Plugin V5]
 ```
 
-### 🚨 Incident Response Mode
-Alert fires → SpeakOps auto-gathers full context.
+### 🚨 Incident Response Mode — V4
 ```
-Failing pods + recent deploys + error logs + resource pressure
-→ one summary
-→ suggested actions
-→ you just say what to do next
+"what is broken" →
+  ✗ 2 pods in CrashLoopBackOff
+  ✗ 1 pod OOMKilled
+  → Suggested: rollback payment-service
+  → Suggested: increase memory limits
 ```
 
-### 🖥️ Multi-Interface
-One engine. Every interface.
+### 🌐 Cloud Platform — V5
 ```
-speakops listen          →  voice mode
-speakops run "command"   →  text fallback
-REST API                 →  programmatic control
-Slack bot                →  team use (coming soon)
+SSO            →  GitHub + Google OAuth2
+Teams          →  multi-member with roles (owner/admin/member/viewer)
+Billing        →  Free / Pro / Enterprise plans
+Analytics      →  usage trends, top operations, risk distribution
+Auto-Responder →  dry-run remediation rules
+Web Dashboard  →  full cloud UI with sidebar navigation
 ```
 
 ---
 
-## Why SpeakOps vs Everything Else
+## Versions
 
-<img width="825" height="591" alt="image" src="https://github.com/user-attachments/assets/47662abe-0b94-425c-b013-5f2051620fc6" />
+```
+V1  ✅  Voice + Kubernetes + YAML config + CLI + 7-layer Security
+V2  ✅  Jenkins + ArgoCD + Grafana + RBAC + Audit Logs
+V3  ✅  FastAPI REST API + Web Terminal UI + Docker + Nginx
+V4  ✅  Incident Engine + K8s Watcher + Plugin System + WebSocket
+V5  ✅  SSO + Teams + Billing + Analytics + Cloud Dashboard
+```
+
 ---
 
 ## Quick Start
 
 ```bash
+# Clone
+git clone https://github.com/shubham12gupta/SpeakOpsX.git
+cd SpeakOpsX
+
 # Install
-pip install speakops
+pip install -r requirements.txt
 
-# Initialize in your project
-speakops init
+# Setup environment
+cp .env.example .env
+# Edit .env with your values
 
-# Enroll your voice
-speakops enroll
+# Validate config
+speakopsx validate
 
-# Validate your config
-speakops validate
+# Start API server
+python -m uvicorn api.main:app --host 0.0.0.0 --port 8000
 
-# Start listening
-speakops listen
+# Or start CLI voice mode
+speakopsx listen
 ```
 
 ---
@@ -158,15 +172,84 @@ speakops listen
 ## CLI Commands
 
 ```bash
-speakops listen              # voice mode — primary interface
-speakops run "command"       # text mode — same engine
-speakops attach              # attach to any existing project
-speakops validate            # validate voice.config.yaml
-speakops dry-run "command"   # preview without executing
-speakops audit               # view command history
-speakops status              # cluster + connector health
-speakops enroll              # voice profile setup
-speakops env use staging     # switch active environment
+speakopsx listen              # voice mode — primary interface
+speakopsx run "command"       # text mode — same engine
+speakopsx validate            # validate voice.config.yaml
+speakopsx dry-run "command"   # preview without executing
+speakopsx audit               # view command history
+speakopsx status              # cluster + connector health
+speakopsx enroll              # voice profile setup
+speakopsx env use staging     # switch active environment
+speakopsx init                # create voice.config.yaml template
+```
+
+---
+
+## REST API
+
+```bash
+# Execute command
+POST   /api/execute
+POST   /api/dry-run
+
+# Status
+GET    /api/status
+GET    /api/pods
+GET    /api/connectors
+
+# Incident — V4
+GET    /api/incident/diagnose
+GET    /api/incident/alerts
+POST   /api/incident/resolve/{id}
+
+# Watch — V4
+GET    /api/watch/status
+WS     /api/watch/stream
+
+# Plugins — V4
+GET    /api/plugins
+POST   /api/plugins/{name}/execute
+
+# Auth — V5
+POST   /api/auth/register
+POST   /api/auth/login
+GET    /api/auth/me
+GET    /api/auth/github
+GET    /api/auth/google
+
+# Teams — V5
+POST   /api/teams
+GET    /api/teams
+POST   /api/teams/{id}/members
+
+# Billing — V5
+GET    /api/billing/plans
+GET    /api/billing/{team_id}/usage
+
+# Analytics — V5
+GET    /api/analytics/dashboard
+GET    /api/analytics/trends
+
+# Audit
+GET    /api/audit
+GET    /api/audit/stats
+
+# Config
+GET    /api/config/validate
+GET    /api/config/intents
+```
+
+**API Docs** → `http://localhost:8000/docs`
+
+---
+
+## Web UI
+
+```
+Terminal UI    →  http://localhost:8000/ui
+Dashboard      →  http://localhost:8000/ui/dashboard.html
+Login          →  http://localhost:8000/ui/login.html
+API Docs       →  http://localhost:8000/docs
 ```
 
 ---
@@ -177,7 +260,7 @@ speakops env use staging     # switch active environment
 # voice.config.yaml
 
 meta:
-  project: my-app
+  project_name: my-app
   version: "1.0"
 
 environments:
@@ -187,34 +270,24 @@ environments:
   production:
     namespace: production
     auto_confirm: false
+    restrictions:
+      - no_delete
+      - no_scale_down
 
 connectors:
   kubernetes:
-    type: eks
-    cluster: my-cluster.ap-south-1.eksctl.io
-    package_manager:
-      type: helm
-      chart_path: ./helm/my-app
-  cicd:
-    type: jenkins
-    url: http://jenkins.internal:8080
-    credentials: vault://jenkins/token
-  gitops:
-    type: argocd
-    url: https://argocd.internal
-
-voice_commands:
-  - intent: "scale {service} to {replicas}"
-    action:
-      type: kubernetes
-      operation: scale
-    confirm_in: [production]
-
-  - intent: "deploy {branch} to {environment}"
-    action:
-      type: cicd
-      operation: trigger_workflow
-    confirm_in: [production]
+    url: ${KUBE_API_URL}
+    api_key: ${KUBE_API_KEY}
+  jenkins:
+    url: ${JENKINS_URL}
+    username: ${JENKINS_USER}
+    api_key: ${JENKINS_TOKEN}
+  argocd:
+    url: ${ARGOCD_URL}
+    api_key: ${ARGOCD_TOKEN}
+  grafana:
+    url: ${GRAFANA_URL}
+    api_key: ${GRAFANA_TOKEN}
 
 security:
   voice_auth:
@@ -224,34 +297,68 @@ security:
     per_environment:
       production:
         threshold: 0.92
-  dry_run_mode: false
-  max_replicas_voice: 20
+
+rbac:
+  roles:
+    junior_engineer:
+      allowed: [get_pods, fetch_logs, get_pipeline_status]
+    senior_engineer:
+      allowed: [get_pods, scale, rollback, trigger_build, trigger_deploy]
+      confirm_always: [rollback, trigger_deploy]
+    admin:
+      allowed: ["*"]
 ```
 
 ---
 
-## Tech Stack
+## Environment Variables
 
-```
-Speech-to-Text    →  OpenAI Whisper (local, offline, free)
-Intent Engine     →  LLM (Claude / OpenAI) with structured output
-Voice Auth        →  Custom MFCC-based speaker verification (no 3rd party)
-K8s Client        →  Official Kubernetes Python SDK
-CLI               →  Click + Rich
-Config            →  PyYAML + Pydantic
-Secrets           →  HashiCorp Vault integration
+```bash
+# Core
+SPEAKOPSX_API_KEY=your-api-key
+SPEAKOPSX_SECRET_KEY=your-secret-key
+SPEAKOPSX_URL=http://localhost:8000
+
+# Kubernetes
+KUBE_API_KEY=your-kube-token
+
+# Jenkins
+JENKINS_URL=http://localhost:8080
+JENKINS_USER=admin
+JENKINS_TOKEN=your-token
+
+# ArgoCD
+ARGOCD_URL=https://argocd.internal
+ARGOCD_TOKEN=your-token
+
+# Grafana
+GRAFANA_URL=http://localhost:3000
+GRAFANA_TOKEN=your-token
+
+# SSO — V5
+GITHUB_CLIENT_ID=your-id
+GITHUB_CLIENT_SECRET=your-secret
+GOOGLE_CLIENT_ID=your-id
+GOOGLE_CLIENT_SECRET=your-secret
+
+# Plugins — V5
+DATADOG_API_KEY=your-key
+SLACK_WEBHOOK_URL=your-webhook
+PAGERDUTY_TOKEN=your-token
+NEWRELIC_API_KEY=your-key
 ```
 
 ---
 
-## Roadmap
+## Docker
 
-```
-V1  — Voice + Kubernetes + YAML config + CLI           ← current
-V2  — Multi-connector + RBAC + Audit logs
-V3  — Go binary + Helm chart + Plugin ecosystem
-V4  — Incident mode + Web UI + REST API
-V5  — SpeakOps Cloud + Enterprise tier
+```bash
+# Full stack
+docker-compose up --build
+
+# API only
+docker build -t speakopsx .
+docker run -p 8000:8000 --env-file .env speakopsx
 ```
 
 ---
@@ -259,42 +366,112 @@ V5  — SpeakOps Cloud + Enterprise tier
 ## Project Structure
 
 ```
-SpeakOps/
-├── speakops/
-│   ├── config/         schema + validation
-│   ├── engine/         LLM intent parsing
-│   ├── connectors/     kubernetes, jenkins, argocd
-│   └── cli/            terminal interface
-├── examples/
-│   └── voice.config.yaml
-├── tests/
-└── docs/
+SpeakOpsX/
+├── speakops/               # V1+V2 Core
+│   ├── config/             schema + validation
+│   ├── engine/             intent parsing + STT
+│   ├── connectors/         kubernetes, jenkins, argocd, grafana
+│   ├── security/           7-layer gate + RBAC
+│   ├── audit/              JSONL audit logger
+│   └── cli/                Click+Rich terminal interface
+│
+├── api/                    # V3 REST API
+│   ├── routes/             execute, status, audit, config
+│   ├── models/             request + response models
+│   └── middleware/         API key auth
+│
+├── incident/               # V4 Incident Engine
+│   ├── engine.py           auto-diagnosis
+│   ├── watcher.py          background K8s monitor
+│   └── responder.py        auto-remediation
+│
+├── watch/                  # V4 Real-time
+│   └── monitor.py          WebSocket stream
+│
+├── plugins/                # V4 Plugin System
+│   ├── base.py             plugin base class
+│   ├── registry.py         auto-discovery
+│   ├── datadog.py          Datadog integration
+│   ├── slack.py            Slack notifications
+│   ├── pagerduty.py        PagerDuty incidents
+│   └── newrelic.py         New Relic APM
+│
+├── cloud/                  # V5 Cloud Platform
+│   ├── auth/               JWT + SSO + permissions
+│   ├── teams/              team management + invites
+│   ├── billing/            plans + usage tracking
+│   └── dashboard/          analytics engine
+│
+├── web/                    # Web UI
+│   ├── index.html          V3 terminal UI
+│   ├── login.html          V5 login + SSO
+│   └── dashboard.html      V5 cloud dashboard
+│
+├── voice.config.yaml       main config
+├── .env.example            environment template
+├── Dockerfile
+├── docker-compose.yml
+├── nginx.conf
+├── requirements.txt
+└── pyproject.toml
 ```
+
+---
+
+## Tech Stack
+
+```
+Speech-to-Text    →  faster-whisper (local, offline, CPU)
+Intent Engine     →  Regex + Claude API LLM fallback
+Voice Auth        →  MFCC-based speaker verification (local)
+K8s Client        →  Official Kubernetes Python SDK
+API Framework     →  FastAPI + Uvicorn
+CLI               →  Click + Rich
+Config            →  PyYAML + Pydantic V2
+Auth              →  JWT + GitHub/Google OAuth2
+Containerization  →  Docker + docker-compose
+Reverse Proxy     →  Nginx
+```
+
+---
+
+## Comparison
+
+| Feature | Botkube | Rundeck | PagerDuty | **SpeakOpsX** |
+|---------|---------|---------|-----------|---------------|
+| Voice Input | ✗ | ✗ | ✗ | ✅ |
+| Multi-Connector | ✗ | ± | ✗ | ✅ |
+| Config-Driven | ± | ✗ | ✗ | ✅ |
+| Action Execution | ± | ✅ | ✗ | ✅ |
+| Voice Biometric | ✗ | ✗ | ✗ | ✅ |
+| Incident Mode | ✗ | ✗ | ✗ | ✅ |
+| Zero Trust | ✗ | ± | ✗ | ✅ |
+| Open Source | ✅ | ✅ | ✗ | ✅ |
+| Free | ± | ✅ | ✗ | ✅ |
 
 ---
 
 ## Security
 
-SpeakOps is designed for production environments. Key principles:
-
 - **Voice biometric data** never leaves your machine
-- **No credentials** in config files — Vault references only
-- **All audio** processed in memory, never written to disk
+- **No credentials** in config files — env vars only
+- **All audio** processed locally via Whisper — no cloud STT
 - **Every command** logged with voice match score and outcome
 - **Dangerous operations** require explicit confirmation always
+- **Zero trust** architecture — verify everything, trust nothing
 
-Found a security issue? Please open a private security advisory on GitHub.
+Found a security issue? Open a private security advisory on GitHub.
 
 ---
 
 ## Contributing
 
-SpeakOps is in early development. All contributions welcome.
+SpeakOpsX is actively developed. All contributions welcome.
 
-- 🐛 Found a bug? Open an issue
-- 💡 Have an idea? Start a discussion
-- 🔌 Want to build a connector? Check `docs/connectors.md`
-- ⭐ Like the project? Star the repo — it helps a lot
+- 🐛 **Bug?** Open an issue
+- 💡 **Idea?** Start a discussion
+- 🔌 **New connector?** Extend `plugins/base.py`
+- ⭐ **Like it?** Star the repo — it helps a lot
 
 ---
 
@@ -303,7 +480,11 @@ SpeakOps is in early development. All contributions welcome.
 **Shubham Gupta** — DevOps & Cloud Engineer
 B.Tech IT — Madhav Institute of Technology and Science, Gwalior
 
-[![GitHub](https://img.shields.io/badge/GitHub-Shubham12gupta-black?logo=github)](https://github.com/Shubham12gupta)
+[![GitHub](https://img.shields.io/badge/GitHub-shubham12gupta-black?logo=github)](https://github.com/shubham12gupta)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-shubham555tech-blue?logo=linkedin)](https://www.linkedin.com/in/shubham555tech)
+[![Instagram](https://img.shields.io/badge/Instagram-its1438049-E1306C?logo=instagram)](https://www.instagram.com/its1438049)
+[![Portfolio](https://img.shields.io/badge/Portfolio-Visit-green)](https://portfolio-1d6u.vercel.app)
+[![Website](https://img.shields.io/badge/SpeakOpsX-speakopsx.online-7c4dff)](https://www.speakopsx.online)
 
 ---
 
@@ -314,3 +495,7 @@ MIT License — free forever, open forever.
 ---
 
 > *"The tools that make us faster shouldn't slow us down to use."*
+
+🌐 [www.speakopsx.online](https://www.speakopsx.online) · ⭐ [Star on GitHub](https://github.com/shubham12gupta/SpeakOpsX)
+
+
