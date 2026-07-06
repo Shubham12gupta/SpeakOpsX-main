@@ -101,8 +101,8 @@ class KubernetesConnector(BaseModel):
 class JenkinsConnector(BaseModel):
     url: Optional[str] = None
     api_key: Optional[str] = None
+    username: Optional[str] = None
     jobs: Optional[Dict[str, str]] = None
-
     @field_validator("api_key")
     @classmethod
     def api_key_not_hardcoded(cls, v):

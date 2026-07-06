@@ -89,7 +89,6 @@ SYNONYMS = {
     "ship"      : "deploy",
     "whats"     : "what is",
     "logs"      : "show logs",
-    "status"    : "show pod status",
 }
 
 def normalize(text: str) -> str:
