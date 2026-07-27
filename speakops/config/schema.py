@@ -4,7 +4,6 @@ from pathlib import Path
 from typing import Dict, List, Optional, Any
 from pydantic import BaseModel, EmailStr, field_validator, model_validator
 
-
 # ═══════════════════════════════════════════════════════
 # PYDANTIC MODELS — one per section of voice.config.yaml
 # ═══════════════════════════════════════════════════════
@@ -12,7 +11,7 @@ from pydantic import BaseModel, EmailStr, field_validator, model_validator
 
 # -------------------------------
 # 1. META
-# ------------------------------- 
+# -------------------------------
 class MetaConfig(BaseModel):
     project_name: str
     version: str
@@ -103,13 +102,12 @@ class JenkinsConnector(BaseModel):
     api_key: Optional[str] = None
     username: Optional[str] = None
     jobs: Optional[Dict[str, str]] = None
+
     @field_validator("api_key")
     @classmethod
     def api_key_not_hardcoded(cls, v):
         if v and not v.startswith("${") and not str(v).startswith("vault://"):
-            raise ValueError(
-                "api_key must use ${VAR_NAME} or vault://path format"
-            )
+            raise ValueError("api_key must use ${VAR_NAME} or vault://path format")
         return v
 
 
@@ -122,9 +120,7 @@ class ArgocdConnector(BaseModel):
     @classmethod
     def api_key_not_hardcoded(cls, v):
         if v and not v.startswith("${") and not str(v).startswith("vault://"):
-            raise ValueError(
-                "api_key must use ${VAR_NAME} or vault://path format"
-            )
+            raise ValueError("api_key must use ${VAR_NAME} or vault://path format")
         return v
 
 
@@ -137,9 +133,7 @@ class GrafanaConnector(BaseModel):
     @classmethod
     def api_key_not_hardcoded(cls, v):
         if v and not v.startswith("${") and not str(v).startswith("vault://"):
-            raise ValueError(
-                "api_key must use ${VAR_NAME} or vault://path format"
-            )
+            raise ValueError("api_key must use ${VAR_NAME} or vault://path format")
         return v
 
 
@@ -158,12 +152,14 @@ class ConnectorsConfig(BaseModel):
 
     @model_validator(mode="after")
     def at_least_one_connector(self):
-        if not any([
-            self.kubernetes,
-            self.jenkins,
-            self.argocd,
-            self.grafana,
-        ]):
+        if not any(
+            [
+                self.kubernetes,
+                self.jenkins,
+                self.argocd,
+                self.grafana,
+            ]
+        ):
             raise ValueError("At least one connector must be defined")
         return self
 
@@ -440,8 +436,7 @@ def load_and_validate(path: str = "voice.config.yaml") -> SpeakOpsConfig:
     # empty file?
     if not raw:
         raise ValueError(
-            "voice.config.yaml is empty. "
-            "Run 'speakops init' to generate a template."
+            "voice.config.yaml is empty. " "Run 'speakops init' to generate a template."
         )
 
     # pydantic validation
@@ -457,7 +452,10 @@ def load_and_validate(path: str = "voice.config.yaml") -> SpeakOpsConfig:
 # HELPER FUNCTIONS — used by other modules
 # ═══════════════════════════════════════════════════════
 
-def get_environment(config: SpeakOpsConfig, env_name: str) -> Optional[EnvironmentConfig]:
+
+def get_environment(
+    config: SpeakOpsConfig, env_name: str
+) -> Optional[EnvironmentConfig]:
     return config.environments.get(env_name)
 
 
@@ -472,9 +470,7 @@ def get_role(config: SpeakOpsConfig, role_name: str) -> Optional[RoleConfig]:
 
 
 def get_command(
-    config: SpeakOpsConfig,
-    connector_name: str,
-    command_name: str
+    config: SpeakOpsConfig, connector_name: str, command_name: str
 ) -> Optional[VoiceCommandConfig]:
     if not config.voiceCommands:
         return None
@@ -489,19 +485,19 @@ def get_all_intents(config: SpeakOpsConfig) -> List[Dict]:
     for connector_name, commands in config.voiceCommands.items():
         for command_name, command in commands.items():
             for intent in command.intent:
-                intents.append({
-                    "connector"   : command.connector,
-                    "operation"   : command.operation,
-                    "intent"      : intent,
-                    "command_name": command_name,
-                })
+                intents.append(
+                    {
+                        "connector": command.connector,
+                        "operation": command.operation,
+                        "intent": intent,
+                        "command_name": command_name,
+                    }
+                )
     return intents
 
 
 def get_similarity_threshold(
-    config: SpeakOpsConfig,
-    environment: str,
-    operation_mode: str = "write"
+    config: SpeakOpsConfig, environment: str, operation_mode: str = "write"
 ) -> float:
     if not config.security or not config.security.voice_auth:
         return 0.85
@@ -536,10 +532,14 @@ if __name__ == "__main__":
         print(f"    Environments: {list(config.environments.keys())}")
 
         connectors = []
-        if config.connectors.kubernetes: connectors.append("kubernetes")
-        if config.connectors.jenkins: connectors.append("jenkins")
-        if config.connectors.argocd: connectors.append("argocd")
-        if config.connectors.grafana: connectors.append("grafana")
+        if config.connectors.kubernetes:
+            connectors.append("kubernetes")
+        if config.connectors.jenkins:
+            connectors.append("jenkins")
+        if config.connectors.argocd:
+            connectors.append("argocd")
+        if config.connectors.grafana:
+            connectors.append("grafana")
         print(f"    Connectors  : {connectors}")
 
         intents = get_all_intents(config)

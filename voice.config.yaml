@@ -18,11 +18,11 @@ environments:
     restrictions: false
     auto_confirm: true
   staging:
-    namespace: staging
+    namespace: backend
     restrictions: false
     auto_confirm: true
   production:
-    namespace: production
+    namespace: backend
     restrictions: true
     auto_confirm: false
     restricted_hours: "09:00-18:00"

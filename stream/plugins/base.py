@@ -2,16 +2,17 @@
 SpeakOpsX V4 — Plugin Base Class
 All community connectors extend this
 """
+
 from abc import ABC, abstractmethod
 from typing import Dict, Any, Optional
 
 
 class BasePlugin(ABC):
 
-    name        : str = "base"
-    version     : str = "1.0.0"
-    description : str = ""
-    author      : str = ""
+    name: str = "base"
+    version: str = "1.0.0"
+    description: str = ""
+    author: str = ""
 
     # ───────────────────────────────────────────────────
     # REQUIRED
@@ -37,29 +38,29 @@ class BasePlugin(ABC):
     # ───────────────────────────────────────────────────
     def ok(self, operation: str, data: Any, summary: str) -> Dict:
         return {
-            "success"  : True,
+            "success": True,
             "operation": operation,
-            "data"     : data,
-            "summary"  : summary,
-            "error"    : None,
-            "plugin"   : self.name,
+            "data": data,
+            "summary": summary,
+            "error": None,
+            "plugin": self.name,
         }
 
     def err(self, operation: str, error: str) -> Dict:
         return {
-            "success"  : False,
+            "success": False,
             "operation": operation,
-            "data"     : None,
-            "summary"  : f"Failed: {error}",
-            "error"    : error,
-            "plugin"   : self.name,
+            "data": None,
+            "summary": f"Failed: {error}",
+            "error": error,
+            "plugin": self.name,
         }
 
     def info(self) -> Dict:
         return {
-            "name"       : self.name,
-            "version"    : self.version,
+            "name": self.name,
+            "version": self.version,
             "description": self.description,
-            "author"     : self.author,
-            "operations" : self.supported_operations(),
+            "author": self.author,
+            "operations": self.supported_operations(),
         }

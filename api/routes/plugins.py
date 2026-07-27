@@ -5,6 +5,7 @@ GET  /api/plugins/{name}   — plugin info
 POST /api/plugins/{name}/execute — execute plugin operation
 GET  /api/plugins/health   — all plugins health check
 """
+
 import sys
 import pathlib
 from fastapi import APIRouter, Request, Depends, HTTPException
@@ -21,7 +22,7 @@ router = APIRouter()
 
 class PluginExecuteRequest(BaseModel):
     operation: str
-    params   : Dict[str, Any] = {}
+    params: Dict[str, Any] = {}
 
 
 # ═══════════════════════════════════════════════════════
@@ -29,8 +30,8 @@ class PluginExecuteRequest(BaseModel):
 # ═══════════════════════════════════════════════════════
 @router.get("/plugins")
 async def list_plugins(
-    request : Request,
-    api_key : str = Depends(get_api_key),
+    request: Request,
+    api_key: str = Depends(get_api_key),
 ):
     registry = getattr(request.app.state, "plugin_registry", None)
     if not registry:
@@ -38,7 +39,7 @@ async def list_plugins(
 
     return {
         "plugins": registry.list_plugins(),
-        "total"  : len(registry),
+        "total": len(registry),
     }
 
 
@@ -47,8 +48,8 @@ async def list_plugins(
 # ═══════════════════════════════════════════════════════
 @router.get("/plugins/health")
 async def plugins_health(
-    request : Request,
-    api_key : str = Depends(get_api_key),
+    request: Request,
+    api_key: str = Depends(get_api_key),
 ):
     registry = getattr(request.app.state, "plugin_registry", None)
     if not registry:
@@ -62,9 +63,9 @@ async def plugins_health(
 # ═══════════════════════════════════════════════════════
 @router.get("/plugins/{name}")
 async def get_plugin(
-    name    : str,
-    request : Request,
-    api_key : str = Depends(get_api_key),
+    name: str,
+    request: Request,
+    api_key: str = Depends(get_api_key),
 ):
     registry = getattr(request.app.state, "plugin_registry", None)
     if not registry:
@@ -82,10 +83,10 @@ async def get_plugin(
 # ═══════════════════════════════════════════════════════
 @router.post("/plugins/{name}/execute")
 async def execute_plugin(
-    name    : str,
-    body    : PluginExecuteRequest,
-    request : Request,
-    api_key : str = Depends(get_api_key),
+    name: str,
+    body: PluginExecuteRequest,
+    request: Request,
+    api_key: str = Depends(get_api_key),
 ):
     registry = getattr(request.app.state, "plugin_registry", None)
     if not registry:
@@ -94,6 +95,8 @@ async def execute_plugin(
     result = registry.execute(name, body.operation, body.params)
 
     if not result.get("success"):
-        raise HTTPException(status_code=400, detail=result.get("error", "Plugin execution failed"))
+        raise HTTPException(
+            status_code=400, detail=result.get("error", "Plugin execution failed")
+        )
 
     return result

@@ -2,6 +2,7 @@
 SpeakOpsX V5 — Usage Tracking
 Detailed usage analytics per team
 """
+
 import pathlib
 import json
 import datetime
@@ -31,26 +32,26 @@ class UsageTracker:
     # TRACK
     # ───────────────────────────────────────────────────
     def track(self, team_id: str, operation: str, connector: str, user_id: str = ""):
-        now   = datetime.datetime.utcnow()
-        day   = now.date().isoformat()
+        now = datetime.datetime.utcnow()
+        day = now.date().isoformat()
         month = now.strftime("%Y-%m")
 
         key = f"{team_id}:{day}"
         if key not in self._data["usage"]:
             self._data["usage"][key] = {
-                "team_id"   : team_id,
-                "date"      : day,
-                "month"     : month,
-                "total"     : 0,
+                "team_id": team_id,
+                "date": day,
+                "month": month,
+                "total": 0,
                 "operations": {},
                 "connectors": {},
-                "users"     : {},
+                "users": {},
             }
 
         entry = self._data["usage"][key]
         entry["total"] += 1
-        entry["operations"][operation]  = entry["operations"].get(operation, 0) + 1
-        entry["connectors"][connector]  = entry["connectors"].get(connector, 0) + 1
+        entry["operations"][operation] = entry["operations"].get(operation, 0) + 1
+        entry["connectors"][connector] = entry["connectors"].get(connector, 0) + 1
         if user_id:
             entry["users"][user_id] = entry["users"].get(user_id, 0) + 1
 
@@ -60,7 +61,7 @@ class UsageTracker:
     # GET DAILY USAGE
     # ───────────────────────────────────────────────────
     def get_daily(self, team_id: str, days: int = 30) -> List[Dict]:
-        today  = datetime.date.today()
+        today = datetime.date.today()
         result = []
 
         for i in range(days):
@@ -77,10 +78,10 @@ class UsageTracker:
     # GET MONTHLY USAGE
     # ───────────────────────────────────────────────────
     def get_monthly(self, team_id: str) -> Dict:
-        month   = datetime.datetime.utcnow().strftime("%Y-%m")
-        total   = 0
-        ops     = {}
-        conns   = {}
+        month = datetime.datetime.utcnow().strftime("%Y-%m")
+        total = 0
+        ops = {}
+        conns = {}
 
         for key, entry in self._data["usage"].items():
             if entry.get("team_id") == team_id and entry.get("month") == month:
@@ -91,9 +92,9 @@ class UsageTracker:
                     conns[cn] = conns.get(cn, 0) + cnt
 
         return {
-            "team_id"   : team_id,
-            "month"     : month,
-            "total"     : total,
+            "team_id": team_id,
+            "month": month,
+            "total": total,
             "operations": ops,
             "connectors": conns,
         }
@@ -104,4 +105,6 @@ class UsageTracker:
     def get_today(self, team_id: str) -> Dict:
         day = datetime.date.today().isoformat()
         key = f"{team_id}:{day}"
-        return self._data["usage"].get(key, {"team_id": team_id, "date": day, "total": 0})
+        return self._data["usage"].get(
+            key, {"team_id": team_id, "date": day, "total": 0}
+        )

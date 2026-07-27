@@ -9,6 +9,7 @@ GET  /api/auth/github/callback
 GET  /api/auth/google
 GET  /api/auth/google/callback
 """
+
 import sys
 import uuid
 import pathlib
@@ -25,8 +26,18 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
 from api.middleware.auth import get_api_key
-from cloud.auth.jwt import create_access_token, create_refresh_token, verify_access_token, verify_refresh_token
-from cloud.auth.sso import github_auth_url, github_exchange_code, google_auth_url, google_exchange_code
+from cloud.auth.jwt import (
+    create_access_token,
+    create_refresh_token,
+    verify_access_token,
+    verify_refresh_token,
+)
+from cloud.auth.sso import (
+    github_auth_url,
+    github_exchange_code,
+    google_auth_url,
+    google_exchange_code,
+)
 
 router = APIRouter()
 
@@ -45,30 +56,37 @@ def _load_users() -> dict:
             pass
     return {}
 
+
 def _save_users(users: dict):
     USERS_FILE.write_text(json.dumps(users, indent=2))
 
+
 def _hash_password(password: str) -> str:
     return hashlib.sha256(password.encode()).hexdigest()
+
 
 def _find_user_by_email(email: str) -> Optional[dict]:
     users = _load_users()
     return next((u for u in users.values() if u.get("email") == email), None)
 
+
 def _find_user_by_id(user_id: str) -> Optional[dict]:
     return _load_users().get(user_id)
 
-def _create_user(email: str, name: str, provider: str = "local", password_hash: str = "") -> dict:
-    users   = _load_users()
+
+def _create_user(
+    email: str, name: str, provider: str = "local", password_hash: str = ""
+) -> dict:
+    users = _load_users()
     user_id = str(uuid.uuid4())[:12]
-    user    = {
-        "id"           : user_id,
-        "email"        : email,
-        "name"         : name,
-        "provider"     : provider,
+    user = {
+        "id": user_id,
+        "email": email,
+        "name": name,
+        "provider": provider,
         "password_hash": password_hash,
-        "created_at"   : datetime.datetime.utcnow().isoformat(),
-        "plan"         : "free",
+        "created_at": datetime.datetime.utcnow().isoformat(),
+        "plan": "free",
     }
     users[user_id] = user
     _save_users(users)
@@ -79,13 +97,15 @@ def _create_user(email: str, name: str, provider: str = "local", password_hash: 
 # MODELS
 # ═══════════════════════════════════════════════════════
 class RegisterRequest(BaseModel):
-    email   : str
-    name    : str
+    email: str
+    name: str
     password: str
 
+
 class LoginRequest(BaseModel):
-    email   : str
+    email: str
     password: str
+
 
 class RefreshRequest(BaseModel):
     refresh_token: str
@@ -100,20 +120,20 @@ async def register(body: RegisterRequest):
         raise HTTPException(status_code=400, detail="Email already registered")
 
     user = _create_user(
-        email         = body.email,
-        name          = body.name,
-        provider      = "local",
-        password_hash = _hash_password(body.password),
+        email=body.email,
+        name=body.name,
+        provider="local",
+        password_hash=_hash_password(body.password),
     )
 
-    access  = create_access_token({"sub": user["id"], "email": user["email"]})
+    access = create_access_token({"sub": user["id"], "email": user["email"]})
     refresh = create_refresh_token({"sub": user["id"]})
 
     return {
-        "access_token" : access,
+        "access_token": access,
         "refresh_token": refresh,
-        "token_type"   : "bearer",
-        "user"         : {"id": user["id"], "email": user["email"], "name": user["name"]},
+        "token_type": "bearer",
+        "user": {"id": user["id"], "email": user["email"], "name": user["name"]},
     }
 
 
@@ -132,14 +152,14 @@ async def login(body: LoginRequest):
     if user.get("password_hash") != _hash_password(body.password):
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
-    access  = create_access_token({"sub": user["id"], "email": user["email"]})
+    access = create_access_token({"sub": user["id"], "email": user["email"]})
     refresh = create_refresh_token({"sub": user["id"]})
 
     return {
-        "access_token" : access,
+        "access_token": access,
         "refresh_token": refresh,
-        "token_type"   : "bearer",
-        "user"         : {"id": user["id"], "email": user["email"], "name": user["name"]},
+        "token_type": "bearer",
+        "user": {"id": user["id"], "email": user["email"], "name": user["name"]},
     }
 
 
@@ -178,11 +198,11 @@ async def get_me(request: Request):
         raise HTTPException(status_code=404, detail="User not found")
 
     return {
-        "id"        : user["id"],
-        "email"     : user["email"],
-        "name"      : user["name"],
-        "provider"  : user["provider"],
-        "plan"      : user.get("plan", "free"),
+        "id": user["id"],
+        "email": user["email"],
+        "name": user["name"],
+        "provider": user["provider"],
+        "plan": user.get("plan", "free"),
         "created_at": user["created_at"],
     }
 
@@ -194,6 +214,7 @@ async def get_me(request: Request):
 async def github_login():
     return RedirectResponse(github_auth_url())
 
+
 @router.get("/auth/github/callback")
 async def github_callback(code: str, state: str):
     user_info = await github_exchange_code(code, state)
@@ -203,19 +224,19 @@ async def github_callback(code: str, state: str):
     user = _find_user_by_email(user_info["email"])
     if not user:
         user = _create_user(
-            email    = user_info["email"],
-            name     = user_info["name"],
-            provider = "github",
+            email=user_info["email"],
+            name=user_info["name"],
+            provider="github",
         )
 
-    access  = create_access_token({"sub": user["id"], "email": user["email"]})
+    access = create_access_token({"sub": user["id"], "email": user["email"]})
     refresh = create_refresh_token({"sub": user["id"]})
 
     return {
-        "access_token" : access,
+        "access_token": access,
         "refresh_token": refresh,
-        "token_type"   : "bearer",
-        "user"         : {"id": user["id"], "email": user["email"], "name": user["name"]},
+        "token_type": "bearer",
+        "user": {"id": user["id"], "email": user["email"], "name": user["name"]},
     }
 
 
@@ -226,6 +247,7 @@ async def github_callback(code: str, state: str):
 async def google_login():
     return RedirectResponse(google_auth_url())
 
+
 @router.get("/auth/google/callback")
 async def google_callback(code: str, state: str):
     user_info = await google_exchange_code(code, state)
@@ -235,17 +257,17 @@ async def google_callback(code: str, state: str):
     user = _find_user_by_email(user_info["email"])
     if not user:
         user = _create_user(
-            email    = user_info["email"],
-            name     = user_info["name"],
-            provider = "google",
+            email=user_info["email"],
+            name=user_info["name"],
+            provider="google",
         )
 
-    access  = create_access_token({"sub": user["id"], "email": user["email"]})
+    access = create_access_token({"sub": user["id"], "email": user["email"]})
     refresh = create_refresh_token({"sub": user["id"]})
 
     return {
-        "access_token" : access,
+        "access_token": access,
         "refresh_token": refresh,
-        "token_type"   : "bearer",
-        "user"         : {"id": user["id"], "email": user["email"], "name": user["name"]},
+        "token_type": "bearer",
+        "user": {"id": user["id"], "email": user["email"], "name": user["name"]},
     }

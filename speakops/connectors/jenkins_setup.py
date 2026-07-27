@@ -3,6 +3,7 @@ SpeakOpsX — Jenkins as Code Setup
 Reads voice.config.yaml jenkins_config section
 and auto-configures Jenkins credentials, jobs, plugins
 """
+
 import os
 import sys
 import pathlib
@@ -32,10 +33,23 @@ def resolve(value: str) -> str:
 
 
 def ok(operation: str, data: Any, summary: str) -> Dict:
-    return {"success": True, "operation": operation, "data": data, "summary": summary, "error": None}
+    return {
+        "success": True,
+        "operation": operation,
+        "data": data,
+        "summary": summary,
+        "error": None,
+    }
+
 
 def err(operation: str, error: str) -> Dict:
-    return {"success": False, "operation": operation, "data": None, "summary": f"Failed: {error}", "error": error}
+    return {
+        "success": False,
+        "operation": operation,
+        "data": None,
+        "summary": f"Failed: {error}",
+        "error": error,
+    }
 
 
 # ═══════════════════════════════════════════════════════
@@ -44,15 +58,15 @@ def err(operation: str, error: str) -> Dict:
 class JenkinsSetup:
 
     def __init__(self, config: Dict = None):
-        self.config      = config or load_config()
+        self.config = config or load_config()
         self.jenkins_cfg = self.config.get("jenkins_config", {})
-        self.conn_cfg    = self.config.get("connectors", {}).get("jenkins", {})
+        self.conn_cfg = self.config.get("connectors", {}).get("jenkins", {})
 
-        self.url      = resolve(self.conn_cfg.get("url", ""))
-        self.token    = resolve(self.conn_cfg.get("api_key", ""))
+        self.url = resolve(self.conn_cfg.get("url", ""))
+        self.token = resolve(self.conn_cfg.get("api_key", ""))
         self.username = resolve(self.conn_cfg.get("username", "admin"))
-        self.session  = None
-        self.crumb    = None
+        self.session = None
+        self.crumb = None
 
     # ───────────────────────────────────────────────────
     # CONNECT
@@ -63,9 +77,9 @@ class JenkinsSetup:
         if not self.token:
             raise ConnectionError("Jenkins API token not set")
 
-        self.session      = requests.Session()
+        self.session = requests.Session()
         self.session.auth = HTTPBasicAuth(self.username, self.token)
-        self.crumb        = self._get_crumb()
+        self.crumb = self._get_crumb()
         return True
 
     def _get_crumb(self) -> Optional[Dict]:
@@ -126,8 +140,8 @@ class JenkinsSetup:
                 print(f"  ❌  job: {job['name']} — {r['error']}")
                 results["errors"].append(r["error"])
 
-        total   = len(results["credentials"]) + len(results["jobs"])
-        errors  = len(results["errors"])
+        total = len(results["credentials"]) + len(results["jobs"])
+        errors = len(results["errors"])
         summary = f"Setup complete — {total} items configured"
         if errors:
             summary += f", {errors} errors"
@@ -140,33 +154,41 @@ class JenkinsSetup:
     # ═══════════════════════════════════════════════════
     def create_credential(self, cred: Dict) -> Dict:
         cred_id = cred.get("id", "")
-        xml     = self._build_credential_xml(cred)
+        xml = self._build_credential_xml(cred)
         if not xml:
             return err("create_credential", f"Unsupported type: {cred.get('type')}")
 
         check = self.session.get(
             f"{self.url}/credentials/store/system/domain/_/credential/{cred_id}/api/json",
-            timeout=5
+            timeout=5,
         )
 
         if check.status_code == 200:
             r = self.session.post(
                 f"{self.url}/credentials/store/system/domain/_/credential/{cred_id}/config.xml",
-                data=xml, headers=self._headers(), timeout=10
+                data=xml,
+                headers=self._headers(),
+                timeout=10,
             )
         else:
             r = self.session.post(
                 f"{self.url}/credentials/store/system/domain/_/createCredentials",
-                data=xml, headers=self._headers(), timeout=10
+                data=xml,
+                headers=self._headers(),
+                timeout=10,
             )
 
         if r.status_code in [200, 201, 302]:
-            return ok("create_credential", {"id": cred_id}, f"Credential '{cred_id}' configured")
+            return ok(
+                "create_credential",
+                {"id": cred_id},
+                f"Credential '{cred_id}' configured",
+            )
         return err("create_credential", f"Jenkins returned {r.status_code}")
 
     def _build_credential_xml(self, cred: Dict) -> Optional[str]:
-        cred_type   = cred.get("type", "secret_text")
-        cred_id     = cred.get("id", "")
+        cred_type = cred.get("type", "secret_text")
+        cred_id = cred.get("id", "")
         description = cred.get("description", "")
 
         if cred_type == "secret_text":
@@ -192,6 +214,7 @@ class JenkinsSetup:
             if not pathlib.Path(file_path).exists():
                 return None
             import base64
+
             with open(file_path, "rb") as f:
                 content = base64.b64encode(f.read()).decode()
             filename = pathlib.Path(file_path).name
@@ -212,25 +235,39 @@ class JenkinsSetup:
         if not job_name:
             return err("create_job", "Job name required")
 
-        xml   = self._build_job_xml(job)
+        xml = self._build_job_xml(job)
         check = self.session.get(f"{self.url}/job/{job_name}/api/json", timeout=5)
 
         if check.status_code == 200:
-            r      = self.session.post(f"{self.url}/job/{job_name}/config.xml", data=xml, headers=self._headers(), timeout=10)
+            r = self.session.post(
+                f"{self.url}/job/{job_name}/config.xml",
+                data=xml,
+                headers=self._headers(),
+                timeout=10,
+            )
             action = "updated"
         else:
-            r      = self.session.post(f"{self.url}/createItem?name={job_name}", data=xml, headers=self._headers(), timeout=10)
+            r = self.session.post(
+                f"{self.url}/createItem?name={job_name}",
+                data=xml,
+                headers=self._headers(),
+                timeout=10,
+            )
             action = "created"
 
         if r.status_code in [200, 201, 302]:
-            return ok("create_job", {"name": job_name, "action": action}, f"Job '{job_name}' {action}")
+            return ok(
+                "create_job",
+                {"name": job_name, "action": action},
+                f"Job '{job_name}' {action}",
+            )
         return err("create_job", f"Jenkins returned {r.status_code}: {r.text[:100]}")
 
     def _build_job_xml(self, job: Dict) -> str:
-        description     = job.get("description", "")
+        description = job.get("description", "")
         pipeline_script = job.get("pipeline_script", "")
-        parameters      = job.get("parameters", [])
-        triggers        = job.get("triggers", {})
+        parameters = job.get("parameters", [])
+        triggers = job.get("triggers", {})
 
         params_xml = ""
         if parameters:
@@ -246,7 +283,9 @@ class JenkinsSetup:
           <name>{pn}</name><description>{pd}</description><defaultValue>{pv}</defaultValue>
         </hudson.model.StringParameterDefinition>""")
                 elif pt == "choice":
-                    choices = "".join(f"<string>{c}</string>" for c in p.get("choices", []))
+                    choices = "".join(
+                        f"<string>{c}</string>" for c in p.get("choices", [])
+                    )
                     items.append(f"""<hudson.model.ChoiceParameterDefinition>
           <name>{pn}</name><description>{pd}</description>
           <choices>{choices}</choices>
@@ -261,11 +300,17 @@ class JenkinsSetup:
         triggers_xml = ""
         trigger_items = []
         if triggers.get("cron"):
-            trigger_items.append(f"<hudson.triggers.TimerTrigger><spec>{triggers['cron']}</spec></hudson.triggers.TimerTrigger>")
+            trigger_items.append(
+                f"<hudson.triggers.TimerTrigger><spec>{triggers['cron']}</spec></hudson.triggers.TimerTrigger>"
+            )
         if triggers.get("github_push"):
-            trigger_items.append("<com.cloudbees.jenkins.GitHubPushTrigger><spec></spec></com.cloudbees.jenkins.GitHubPushTrigger>")
+            trigger_items.append(
+                "<com.cloudbees.jenkins.GitHubPushTrigger><spec></spec></com.cloudbees.jenkins.GitHubPushTrigger>"
+            )
         if triggers.get("poll_scm"):
-            trigger_items.append(f"<hudson.triggers.SCMTrigger><spec>{triggers['poll_scm']}</spec></hudson.triggers.SCMTrigger>")
+            trigger_items.append(
+                f"<hudson.triggers.SCMTrigger><spec>{triggers['poll_scm']}</spec></hudson.triggers.SCMTrigger>"
+            )
         if trigger_items:
             triggers_xml = f"<triggers>{''.join(trigger_items)}</triggers>"
 
@@ -286,26 +331,34 @@ class JenkinsSetup:
     # PLUGINS
     # ═══════════════════════════════════════════════════
     def install_plugins(self, plugins: List[str]) -> Dict:
-        xml  = "".join(f'<install plugin="{p}@latest" />' for p in plugins)
+        xml = "".join(f'<install plugin="{p}@latest" />' for p in plugins)
         body = f"<jenkins>{xml}</jenkins>"
-        r    = self.session.post(
+        r = self.session.post(
             f"{self.url}/pluginManager/installNecessaryPlugins",
-            data=body, headers=self._headers(), timeout=30
+            data=body,
+            headers=self._headers(),
+            timeout=30,
         )
         if r.status_code in [200, 302]:
-            return ok("install_plugins", {"plugins": plugins}, f"{len(plugins)} plugins queued")
+            return ok(
+                "install_plugins",
+                {"plugins": plugins},
+                f"{len(plugins)} plugins queued",
+            )
         return err("install_plugins", f"Jenkins returned {r.status_code}")
 
     # ═══════════════════════════════════════════════════
     # VALIDATE CONFIG
     # ═══════════════════════════════════════════════════
     def validate_config(self) -> Dict:
-        errors   = []
+        errors = []
         warnings = []
-        jc       = self.config.get("jenkins_config", {})
+        jc = self.config.get("jenkins_config", {})
 
         if not jc:
-            return err("validate_config", "jenkins_config section missing in voice.config.yaml")
+            return err(
+                "validate_config", "jenkins_config section missing in voice.config.yaml"
+            )
 
         for cred in jc.get("credentials", []):
             if not cred.get("id"):
@@ -339,8 +392,7 @@ class JenkinsSetup:
     # ═══════════════════════════════════════════════════
     def list_jobs(self) -> Dict:
         r = self.session.get(
-            f"{self.url}/api/json?tree=jobs[name,color,lastBuild[result]]",
-            timeout=10
+            f"{self.url}/api/json?tree=jobs[name,color,lastBuild[result]]", timeout=10
         )
         if r.status_code != 200:
             return err("list_jobs", f"Jenkins returned {r.status_code}")

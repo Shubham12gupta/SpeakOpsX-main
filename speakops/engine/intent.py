@@ -9,29 +9,29 @@
 # CONFIDENCE
 # STRUCTURED OUTPUT
 
-#1 RAW INPUT
+# 1 RAW INPUT
 # x = input("Talk to your infra")   #Scale the payment-service to 5 replicas ++ add a voice library
-#2 SANITIZE
-#scale payment-service to 5!!!!! -> 5
-#3 NORMALIZATION
-#Increase payment-service pods to 5 -> scale payment-service to 5
-#4 LOAD YAML INTENT
-#voice.config.yaml loaded
-#5 Intent matching
+# 2 SANITIZE
+# scale payment-service to 5!!!!! -> 5
+# 3 NORMALIZATION
+# Increase payment-service pods to 5 -> scale payment-service to 5
+# 4 LOAD YAML INTENT
+# voice.config.yaml loaded
+# 5 Intent matching
 # x == voice.config.yaml
-#6 Parameter extraction
+# 6 Parameter extraction
 # after extracting write in a json
-#7 Strict validation
+# 7 Strict validation
 # conditional statement like replicas <= max_limit
-#8 Intent whitelisting
+# 8 Intent whitelisting
 # if operation not in yaml_defined_operations:
 #     reject()
-#9 Drift detection
+# 9 Drift detection
 # check user input ==  parsed intent
 # like user input "check logs" but parsed "restart service" reject it
-#10 Confidence score
+# 10 Confidence score
 # after drift detection match this and give a score like - exact match = high, fuzzy match = medium, unclear = reject
-#11 Structured Output
+# 11 Structured Output
 # {
 #     "connector": "kubernetes",
 #     "operation": "scale",
@@ -69,27 +69,28 @@ def sanitize(text: str) -> str:
 # NORMALIZATION
 # -------------------------------
 SYNONYMS = {
-    "increase"  : "scale",
-    "decrease"  : "scale",
-    "reduce"    : "scale",
-    "bump"      : "scale",
-    "pods"      : "replicas",
-    "instances" : "replicas",
+    "increase": "scale",
+    "decrease": "scale",
+    "reduce": "scale",
+    "bump": "scale",
+    "pods": "replicas",
+    "instances": "replicas",
     "containers": "replicas",
-    "bring up"  : "scale",
+    "bring up": "scale",
     "bring down": "scale",
-    "reboot"    : "restart",
-    "redeploy"  : "restart",
-    "bounce"    : "restart",
-    "undo"      : "rollback",
-    "revert"    : "rollback",
-    "go back"   : "rollback",
-    "trigger"   : "deploy",
-    "push"      : "deploy",
-    "ship"      : "deploy",
-    "whats"     : "what is",
-    "logs"      : "show logs",
+    "reboot": "restart",
+    "redeploy": "restart",
+    "bounce": "restart",
+    "undo": "rollback",
+    "revert": "rollback",
+    "go back": "rollback",
+    "trigger": "deploy",
+    "push": "deploy",
+    "ship": "deploy",
+    "whats": "what is",
+    "logs": "show logs",
 }
+
 
 def normalize(text: str) -> str:
     for phrase, replacement in sorted(SYNONYMS.items(), key=lambda x: -len(x[0])):
@@ -101,18 +102,19 @@ def normalize(text: str) -> str:
 # GENERIC VARIABLE EXTRACTOR
 # -------------------------------
 VARIABLE_PATTERNS = {
-    "service"     : r"(?P<service>[\w\-]+)",
-    "replicas"    : r"(?P<replicas>\d+)",
-    "branch"      : r"(?P<branch>[\w\-\/]+)",
-    "environment" : r"(?P<environment>dev|staging|production|prod)",
-    "duration"    : r"(?P<duration>\d+[smh])",
-    "app"         : r"(?P<app>[\w\-]+)",
-    "release"     : r"(?P<release>[\w\-]+)",
-    "version"     : r"(?P<version>[\w\.\-]+)",
-    "revision"    : r"(?P<revision>\d+)",
-    "job"         : r"(?P<job>[\w\-]+)",
-    "dashboard"   : r"(?P<dashboard>[\w\-]+)",
+    "service": r"(?P<service>[\w\-]+)",
+    "replicas": r"(?P<replicas>\d+)",
+    "branch": r"(?P<branch>[\w\-\/]+)",
+    "environment": r"(?P<environment>dev|staging|production|prod)",
+    "duration": r"(?P<duration>\d+[smh])",
+    "app": r"(?P<app>[\w\-]+)",
+    "release": r"(?P<release>[\w\-]+)",
+    "version": r"(?P<version>[\w\.\-]+)",
+    "revision": r"(?P<revision>\d+)",
+    "job": r"(?P<job>[\w\-]+)",
+    "dashboard": r"(?P<dashboard>[\w\-]+)",
 }
+
 
 def build_pattern(template: str) -> str:
     pattern = re.escape(template)
@@ -143,13 +145,13 @@ def match_all_connectors(text: str, config: Dict) -> Optional[Dict]:
                     match = re.match(pattern, text)
                     if match:
                         return {
-                            "connector"      : command.get("connector", connector_name),
-                            "operation"      : command.get("operation"),
-                            "params"         : match.groupdict(),
-                            "template"       : template,
-                            "command_name"   : command_name,
-                            "command_def"    : command,
-                            "source"         : "regex",
+                            "connector": command.get("connector", connector_name),
+                            "operation": command.get("operation"),
+                            "params": match.groupdict(),
+                            "template": template,
+                            "command_name": command_name,
+                            "command_def": command,
+                            "source": "regex",
                         }
                 except re.error:
                     continue
@@ -174,12 +176,14 @@ def llm_parse(user_input: str, config: Dict) -> Optional[Dict]:
                 if not isinstance(command, dict):
                     continue
                 for intent in command.get("intent", []):
-                    all_intents.append({
-                        "connector"   : command.get("connector", connector_name),
-                        "operation"   : command.get("operation"),
-                        "intent"      : intent,
-                        "command_name": command_name,
-                    })
+                    all_intents.append(
+                        {
+                            "connector": command.get("connector", connector_name),
+                            "operation": command.get("operation"),
+                            "intent": intent,
+                            "command_name": command_name,
+                        }
+                    )
 
         system_prompt = f"""You are SpeakOps intent parser for a DevOps orchestration tool.
 
@@ -212,7 +216,7 @@ Return format:
             model="claude-sonnet-4-20250514",
             max_tokens=500,
             system=system_prompt,
-            messages=[{"role": "user", "content": user_input}]
+            messages=[{"role": "user", "content": user_input}],
         )
 
         raw = response.content[0].text.strip()
@@ -231,13 +235,13 @@ Return format:
                     break
 
         return {
-            "connector"   : result.get("connector"),
-            "operation"   : result.get("operation"),
-            "params"      : result.get("params", {}),
-            "template"    : result.get("intent", ""),
+            "connector": result.get("connector"),
+            "operation": result.get("operation"),
+            "params": result.get("params", {}),
+            "template": result.get("intent", ""),
             "command_name": result.get("command_name"),
-            "command_def" : command_def,
-            "source"      : "llm",
+            "command_def": command_def,
+            "source": "llm",
         }
 
     except Exception:
@@ -263,7 +267,9 @@ def validate_params(params: Dict, command_def: Dict) -> Dict:
             if replicas <= 0 and block_zero:
                 raise ValueError("Scaling to 0 replicas is blocked by safety config")
             if replicas > max_replicas:
-                raise ValueError(f"Replicas {replicas} exceed max limit of {max_replicas}")
+                raise ValueError(
+                    f"Replicas {replicas} exceed max limit of {max_replicas}"
+                )
 
             validated[key] = replicas
 
@@ -282,7 +288,9 @@ def validate_params(params: Dict, command_def: Dict) -> Dict:
 # -------------------------------
 # CONFIDENCE SCORE — MULTI FACTOR
 # -------------------------------
-def compute_confidence(user_input: str, template: str, params: Dict, source: str) -> float:
+def compute_confidence(
+    user_input: str, template: str, params: Dict, source: str
+) -> float:
     if source == "llm":
         return 0.80
 
@@ -342,9 +350,7 @@ def needs_confirmation(command_def: Dict, environment: str) -> bool:
 # MAIN PARSER
 # -------------------------------
 def parse_intent(
-    user_input: str,
-    environment: str = "staging",
-    user_role: str = "senior_engineer"
+    user_input: str, environment: str = "staging", user_role: str = "senior_engineer"
 ) -> Dict:
 
     config = load_config()
@@ -383,10 +389,7 @@ def parse_intent(
 
     # 8. confidence
     confidence = compute_confidence(
-        normalized,
-        match["template"],
-        validated_params,
-        match["source"]
+        normalized, match["template"], validated_params, match["source"]
     )
 
     if confidence < 0.4:
@@ -401,19 +404,19 @@ def parse_intent(
 
     # 10. structured output
     return {
-        "connector"      : match["connector"],
-        "operation"      : match["operation"],
-        "params"         : validated_params,
-        "confidence"     : confidence,
-        "source"         : match["source"],
-        "raw_input"      : user_input,
-        "matched_intent" : match["template"],
-        "needs_confirm"  : confirm,
-        "environment"    : environment,
-        "user_role"      : user_role,
-        "allowed_roles"  : command_def.get("rbac", {}).get("allowed_roles", []),
-        "audit"          : command_def.get("audit", {}),
-        "timeout"        : command_def.get("execution", {}).get("timeout", 60),
+        "connector": match["connector"],
+        "operation": match["operation"],
+        "params": validated_params,
+        "confidence": confidence,
+        "source": match["source"],
+        "raw_input": user_input,
+        "matched_intent": match["template"],
+        "needs_confirm": confirm,
+        "environment": environment,
+        "user_role": user_role,
+        "allowed_roles": command_def.get("rbac", {}).get("allowed_roles", []),
+        "audit": command_def.get("audit", {}),
+        "timeout": command_def.get("execution", {}).get("timeout", 60),
     }
 
 
@@ -424,7 +427,10 @@ if __name__ == "__main__":
     try:
         user_input = input("🎙️  Talk to your infra: ")
         env = input("🌍  Environment (dev/staging/production): ") or "staging"
-        role = input("👤  Your role (junior_engineer/senior_engineer/admin): ") or "senior_engineer"
+        role = (
+            input("👤  Your role (junior_engineer/senior_engineer/admin): ")
+            or "senior_engineer"
+        )
 
         result = parse_intent(user_input, environment=env, user_role=role)
 
@@ -437,60 +443,3 @@ if __name__ == "__main__":
 
     except ValueError as e:
         print(f"\n❌  Error: {str(e)}")
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

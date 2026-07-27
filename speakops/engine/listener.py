@@ -12,13 +12,13 @@ from typing import Optional
 # ═══════════════════════════════════════════════════════
 # CONSTANTS
 # ═══════════════════════════════════════════════════════
-RATE          = 16000   # Whisper requires 16kHz
-CHUNK         = 320     # 20ms chunks — webrtcvad requirement
-CHANNELS      = 1
-FORMAT        = pyaudio.paInt16
-VAD_MODE      = 3       # 0-3, 3 = most aggressive noise filtering
-SILENCE_LIMIT = 1.5     # seconds of silence before stopping
-MAX_DURATION  = 10      # max recording seconds
+RATE = 16000  # Whisper requires 16kHz
+CHUNK = 320  # 20ms chunks — webrtcvad requirement
+CHANNELS = 1
+FORMAT = pyaudio.paInt16
+VAD_MODE = 3  # 0-3, 3 = most aggressive noise filtering
+SILENCE_LIMIT = 1.5  # seconds of silence before stopping
+MAX_DURATION = 10  # max recording seconds
 
 DEVOPS_PROMPT = (
     "DevOps voice commands: scale, deploy, rollback, restart, diagnose, "
@@ -32,13 +32,14 @@ DEVOPS_PROMPT = (
 # ═══════════════════════════════════════════════════════
 _model: Optional[WhisperModel] = None
 
+
 def get_model() -> WhisperModel:
     global _model
     if _model is None:
         _model = WhisperModel(
             "small",
             device="cpu",
-            compute_type="int8",    # fastest on CPU, low memory
+            compute_type="int8",  # fastest on CPU, low memory
         )
     return _model
 
@@ -48,24 +49,24 @@ def get_model() -> WhisperModel:
 # ═══════════════════════════════════════════════════════
 def capture_with_vad() -> Optional[bytes]:
     vad = webrtcvad.Vad(VAD_MODE)
-    pa  = pyaudio.PyAudio()
+    pa = pyaudio.PyAudio()
 
     stream = pa.open(
-        format            = FORMAT,
-        channels          = CHANNELS,
-        rate              = RATE,
-        input             = True,
-        frames_per_buffer = CHUNK,
+        format=FORMAT,
+        channels=CHANNELS,
+        rate=RATE,
+        input=True,
+        frames_per_buffer=CHUNK,
     )
 
     # Ring buffer — keeps last N frames for context
-    ring_buffer     = collections.deque(maxlen=30)
-    voiced_frames   = []
-    triggered       = False
-    silent_chunks   = 0
-    max_chunks      = int(MAX_DURATION * RATE / CHUNK)
-    silence_chunks  = int(SILENCE_LIMIT * RATE / CHUNK)
-    total_chunks    = 0
+    ring_buffer = collections.deque(maxlen=30)
+    voiced_frames = []
+    triggered = False
+    silent_chunks = 0
+    max_chunks = int(MAX_DURATION * RATE / CHUNK)
+    silence_chunks = int(SILENCE_LIMIT * RATE / CHUNK)
+    total_chunks = 0
 
     try:
         while total_chunks < max_chunks:
@@ -119,25 +120,25 @@ def transcribe(audio_bytes: bytes) -> Optional[str]:
         tmp_path = f.name
         with wave.open(f.name, "wb") as wf:
             wf.setnchannels(CHANNELS)
-            wf.setsampwidth(2)      # paInt16 = 2 bytes
+            wf.setsampwidth(2)  # paInt16 = 2 bytes
             wf.setframerate(RATE)
             wf.writeframes(audio_bytes)
 
     try:
-        model    = get_model()
+        model = get_model()
         segments, info = model.transcribe(
             tmp_path,
-            language        = "en",
-            beam_size       = 5,
-            initial_prompt  = DEVOPS_PROMPT,
-            vad_filter      = True,
-            vad_parameters  = dict(
-                min_silence_duration_ms = 300,
-                speech_pad_ms           = 200,
+            language="en",
+            beam_size=5,
+            initial_prompt=DEVOPS_PROMPT,
+            vad_filter=True,
+            vad_parameters=dict(
+                min_silence_duration_ms=300,
+                speech_pad_ms=200,
             ),
-            temperature     = [0.0, 0.2, 0.4],
-            word_timestamps = False,
-            condition_on_previous_text = False,
+            temperature=[0.0, 0.2, 0.4],
+            word_timestamps=False,
+            condition_on_previous_text=False,
         )
 
         text = " ".join(seg.text.strip() for seg in segments).strip()
@@ -172,8 +173,8 @@ def text_fallback(prompt: str = "❯ Type command: ") -> str:
 # ═══════════════════════════════════════════════════════
 def mic_available() -> bool:
     try:
-        pa     = pyaudio.PyAudio()
-        count  = pa.get_device_count()
+        pa = pyaudio.PyAudio()
+        count = pa.get_device_count()
         pa.terminate()
         return count > 0
     except Exception:

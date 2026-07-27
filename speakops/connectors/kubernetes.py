@@ -10,20 +10,21 @@ from kubernetes.client.rest import ApiException
 # ═══════════════════════════════════════════════════════
 def ok(operation: str, data: Any, summary: str) -> Dict:
     return {
-        "success"  : True,
+        "success": True,
         "operation": operation,
-        "data"     : data,
-        "summary"  : summary,
-        "error"    : None,
+        "data": data,
+        "summary": summary,
+        "error": None,
     }
+
 
 def err(operation: str, error: str) -> Dict:
     return {
-        "success"  : False,
+        "success": False,
         "operation": operation,
-        "data"     : None,
-        "summary"  : f"Failed: {error}",
-        "error"    : error,
+        "data": None,
+        "summary": f"Failed: {error}",
+        "error": error,
     }
 
 
@@ -34,10 +35,10 @@ class KubernetesConnector:
 
     def __init__(self, connector_config: Dict, namespace: str = "default"):
         self.connector_config = connector_config
-        self.namespace        = namespace
-        self.apps_v1          = None
-        self.core_v1          = None
-        self.connected        = False
+        self.namespace = namespace
+        self.apps_v1 = None
+        self.core_v1 = None
+        self.connected = False
 
     # ───────────────────────────────────────────────────
     # CONNECT
@@ -45,15 +46,15 @@ class KubernetesConnector:
     def connect(self) -> bool:
         try:
             config.load_kube_config()
-            self.apps_v1   = client.AppsV1Api()
-            self.core_v1   = client.CoreV1Api()
+            self.apps_v1 = client.AppsV1Api()
+            self.core_v1 = client.CoreV1Api()
             self.connected = True
             return True
         except config.ConfigException:
             try:
                 config.load_incluster_config()
-                self.apps_v1   = client.AppsV1Api()
-                self.core_v1   = client.CoreV1Api()
+                self.apps_v1 = client.AppsV1Api()
+                self.core_v1 = client.CoreV1Api()
                 self.connected = True
                 return True
             except Exception as e:
@@ -78,17 +79,17 @@ class KubernetesConnector:
             self.connect()
 
         routes = {
-            "scale"              : self.scale,
-            "rollout_restart"    : self.restart,
-            "rollout_undo"       : self.rollback,
-            "get_pods"           : self.get_pods,
-            "fetch_logs"         : self.fetch_logs,
-            "get_resource_usage" : self.get_resource_usage,
-            "get_failing_pods"   : self.get_failing_pods,
-            "get_events"         : self.get_events,
-            "helm_upgrade"       : self.helm_upgrade,
-            "helm_rollback"      : self.helm_rollback,
-            "auto_diagnose"      : self.auto_diagnose,
+            "scale": self.scale,
+            "rollout_restart": self.restart,
+            "rollout_undo": self.rollback,
+            "get_pods": self.get_pods,
+            "fetch_logs": self.fetch_logs,
+            "get_resource_usage": self.get_resource_usage,
+            "get_failing_pods": self.get_failing_pods,
+            "get_events": self.get_events,
+            "helm_upgrade": self.helm_upgrade,
+            "helm_rollback": self.helm_rollback,
+            "auto_diagnose": self.auto_diagnose,
         }
 
         handler = routes.get(operation)
@@ -106,9 +107,9 @@ class KubernetesConnector:
     # SCALE DEPLOYMENT
     # ───────────────────────────────────────────────────
     def scale(self, params: Dict) -> Dict:
-        service  = params.get("service")
+        service = params.get("service")
         replicas = int(params.get("replicas", 1))
-        ns       = params.get("namespace", self.namespace)
+        ns = params.get("namespace", self.namespace)
 
         if not service:
             return err("scale", "service param is required")
@@ -118,7 +119,9 @@ class KubernetesConnector:
             self.apps_v1.read_namespaced_deployment(name=service, namespace=ns)
         except ApiException as e:
             if e.status == 404:
-                return err("scale", f"Deployment '{service}' not found in namespace '{ns}'")
+                return err(
+                    "scale", f"Deployment '{service}' not found in namespace '{ns}'"
+                )
             raise
 
         # patch replicas
@@ -130,7 +133,7 @@ class KubernetesConnector:
         return ok(
             "scale",
             {"service": service, "replicas": replicas, "namespace": ns},
-            f"{service} scaled to {replicas} replicas in {ns}"
+            f"{service} scaled to {replicas} replicas in {ns}",
         )
 
     # ───────────────────────────────────────────────────
@@ -138,7 +141,7 @@ class KubernetesConnector:
     # ───────────────────────────────────────────────────
     def restart(self, params: Dict) -> Dict:
         service = params.get("service")
-        ns      = params.get("namespace", self.namespace)
+        ns = params.get("namespace", self.namespace)
 
         if not service:
             return err("rollout_restart", "service param is required")
@@ -148,9 +151,7 @@ class KubernetesConnector:
             "spec": {
                 "template": {
                     "metadata": {
-                        "annotations": {
-                            "kubectl.kubernetes.io/restartedAt": now
-                        }
+                        "annotations": {"kubectl.kubernetes.io/restartedAt": now}
                     }
                 }
             }
@@ -168,7 +169,7 @@ class KubernetesConnector:
         return ok(
             "rollout_restart",
             {"service": service, "namespace": ns, "restarted_at": now},
-            f"{service} rolling restart triggered successfully"
+            f"{service} rolling restart triggered successfully",
         )
 
     # ───────────────────────────────────────────────────
@@ -176,14 +177,15 @@ class KubernetesConnector:
     # ───────────────────────────────────────────────────
     def rollback(self, params: Dict) -> Dict:
         service = params.get("service")
-        ns      = params.get("namespace", self.namespace)
+        ns = params.get("namespace", self.namespace)
 
         if not service:
             return err("rollout_undo", "service param is required")
 
         result = subprocess.run(
             ["kubectl", "rollout", "undo", f"deployment/{service}", "-n", ns],
-            capture_output=True, text=True
+            capture_output=True,
+            text=True,
         )
 
         if result.returncode != 0:
@@ -192,7 +194,7 @@ class KubernetesConnector:
         return ok(
             "rollout_undo",
             {"service": service, "namespace": ns},
-            f"{service} rolled back to previous version"
+            f"{service} rolled back to previous version",
         )
 
     # ───────────────────────────────────────────────────
@@ -207,31 +209,38 @@ class KubernetesConnector:
         for pod in pods_list.items:
             restarts = 0
             if pod.status.container_statuses:
-                restarts = sum(
-                    cs.restart_count for cs in pod.status.container_statuses
-                )
+                restarts = sum(cs.restart_count for cs in pod.status.container_statuses)
 
             age = ""
             if pod.metadata.creation_timestamp:
-                delta = datetime.datetime.now(datetime.timezone.utc) - pod.metadata.creation_timestamp
+                delta = (
+                    datetime.datetime.now(datetime.timezone.utc)
+                    - pod.metadata.creation_timestamp
+                )
                 hours = int(delta.total_seconds() // 3600)
-                age   = f"{hours}h" if hours > 0 else f"{int(delta.total_seconds() // 60)}m"
+                age = (
+                    f"{hours}h" if hours > 0 else f"{int(delta.total_seconds() // 60)}m"
+                )
 
-            pods.append({
-                "name"    : pod.metadata.name,
-                "status"  : pod.status.phase,
-                "restarts": restarts,
-                "age"     : age,
-                "node"    : pod.spec.node_name,
-            })
+            pods.append(
+                {
+                    "name": pod.metadata.name,
+                    "status": pod.status.phase,
+                    "restarts": restarts,
+                    "age": age,
+                    "node": pod.spec.node_name,
+                }
+            )
 
         running = sum(1 for p in pods if p["status"] == "Running")
         pending = sum(1 for p in pods if p["status"] == "Pending")
-        failed  = sum(1 for p in pods if p["status"] == "Failed")
+        failed = sum(1 for p in pods if p["status"] == "Failed")
 
         summary = f"{running} running"
-        if pending: summary += f", {pending} pending"
-        if failed:  summary += f", {failed} failed"
+        if pending:
+            summary += f", {pending} pending"
+        if failed:
+            summary += f", {failed} failed"
 
         return ok("get_pods", {"pods": pods, "total": len(pods)}, summary)
 
@@ -240,28 +249,29 @@ class KubernetesConnector:
     # ───────────────────────────────────────────────────
     def fetch_logs(self, params: Dict) -> Dict:
         service = params.get("service") or params.get("target")
-        ns      = params.get("namespace", self.namespace)
-        since   = params.get("since", "10m")
+        ns = params.get("namespace", self.namespace)
+        since = params.get("since", "10m")
 
         if not service:
             return err("fetch_logs", "service param is required")
 
         # find pod for this service
         pods = self.core_v1.list_namespaced_pod(
-            namespace=ns,
-            label_selector=f"app={service}"
+            namespace=ns, label_selector=f"app={service}"
         )
 
         if not pods.items:
             # try without label selector — match by name prefix
             all_pods = self.core_v1.list_namespaced_pod(namespace=ns)
             matching = [
-                p for p in all_pods.items
-                if p.metadata.name.startswith(service)
-                and p.status.phase == "Running"
+                p
+                for p in all_pods.items
+                if p.metadata.name.startswith(service) and p.status.phase == "Running"
             ]
             if not matching:
-                return err("fetch_logs", f"No running pod found for service '{service}'")
+                return err(
+                    "fetch_logs", f"No running pod found for service '{service}'"
+                )
             pod_name = matching[0].metadata.name
         else:
             running = [p for p in pods.items if p.status.phase == "Running"]
@@ -284,7 +294,7 @@ class KubernetesConnector:
         return ok(
             "fetch_logs",
             {"pod": pod_name, "service": service, "lines": lines, "count": len(lines)},
-            f"Last {since} logs for {service} — {len(lines)} lines from pod {pod_name}"
+            f"Last {since} logs for {service} — {len(lines)} lines from pod {pod_name}",
         )
 
     # ───────────────────────────────────────────────────
@@ -295,11 +305,15 @@ class KubernetesConnector:
 
         result = subprocess.run(
             ["kubectl", "top", "pods", "-n", ns, "--no-headers"],
-            capture_output=True, text=True
+            capture_output=True,
+            text=True,
         )
 
         if result.returncode != 0:
-            return err("get_resource_usage", "metrics-server may not be installed: " + result.stderr.strip())
+            return err(
+                "get_resource_usage",
+                "metrics-server may not be installed: " + result.stderr.strip(),
+            )
 
         usage = []
         for line in result.stdout.strip().split("\n"):
@@ -307,13 +321,19 @@ class KubernetesConnector:
                 continue
             parts = line.split()
             if len(parts) >= 3:
-                usage.append({
-                    "pod"   : parts[0],
-                    "cpu"   : parts[1],
-                    "memory": parts[2],
-                })
+                usage.append(
+                    {
+                        "pod": parts[0],
+                        "cpu": parts[1],
+                        "memory": parts[2],
+                    }
+                )
 
-        summary = f"{len(usage)} pods — top usage: {usage[0]['pod']} {usage[0]['cpu']} CPU {usage[0]['memory']} MEM" if usage else "No usage data"
+        summary = (
+            f"{len(usage)} pods — top usage: {usage[0]['pod']} {usage[0]['cpu']} CPU {usage[0]['memory']} MEM"
+            if usage
+            else "No usage data"
+        )
 
         return ok("get_resource_usage", {"usage": usage}, summary)
 
@@ -325,14 +345,14 @@ class KubernetesConnector:
 
         pods_list = self.core_v1.list_namespaced_pod(namespace=ns)
 
-        failing    = []
+        failing = []
         crash_loop = []
-        pending    = []
+        pending = []
         oom_killed = []
 
         for pod in pods_list.items:
-            name   = pod.metadata.name
-            phase  = pod.status.phase
+            name = pod.metadata.name
+            phase = pod.status.phase
             cs_list = pod.status.container_statuses or []
 
             if phase == "Failed":
@@ -356,35 +376,41 @@ class KubernetesConnector:
             summary = "All pods healthy — no issues detected"
         else:
             parts = []
-            if failing:    parts.append(f"{len(failing)} failing")
-            if crash_loop: parts.append(f"{len(crash_loop)} crash looping")
-            if pending:    parts.append(f"{len(pending)} pending")
-            if oom_killed: parts.append(f"{len(oom_killed)} OOMKilled")
+            if failing:
+                parts.append(f"{len(failing)} failing")
+            if crash_loop:
+                parts.append(f"{len(crash_loop)} crash looping")
+            if pending:
+                parts.append(f"{len(pending)} pending")
+            if oom_killed:
+                parts.append(f"{len(oom_killed)} OOMKilled")
             summary = " | ".join(parts)
 
         return ok(
             "get_failing_pods",
             {
-                "failing"   : failing,
+                "failing": failing,
                 "crash_loop": crash_loop,
-                "pending"   : pending,
+                "pending": pending,
                 "oom_killed": oom_killed,
                 "total_issues": issues,
             },
-            summary
+            summary,
         )
 
     # ───────────────────────────────────────────────────
     # GET EVENTS
     # ───────────────────────────────────────────────────
     def get_events(self, params: Dict) -> Dict:
-        ns    = params.get("namespace", self.namespace)
+        ns = params.get("namespace", self.namespace)
         since = params.get("since", "1h")
 
         events_list = self.core_v1.list_namespaced_event(namespace=ns)
 
         since_seconds = _parse_duration_to_seconds(since)
-        cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=since_seconds)
+        cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(
+            seconds=since_seconds
+        )
 
         events = []
         for event in events_list.items:
@@ -395,17 +421,23 @@ class KubernetesConnector:
             if event_time and event_time < cutoff:
                 continue
 
-            events.append({
-                "type"   : event.type,
-                "reason" : event.reason,
-                "message": event.message,
-                "object" : event.involved_object.name,
-                "count"  : event.count,
-            })
+            events.append(
+                {
+                    "type": event.type,
+                    "reason": event.reason,
+                    "message": event.message,
+                    "object": event.involved_object.name,
+                    "count": event.count,
+                }
+            )
 
         events = sorted(events, key=lambda x: x["count"] or 0, reverse=True)
 
-        summary = f"{len(events)} warning events in last {since}" if events else f"No warning events in last {since}"
+        summary = (
+            f"{len(events)} warning events in last {since}"
+            if events
+            else f"No warning events in last {since}"
+        )
 
         return ok("get_events", {"events": events, "count": len(events)}, summary)
 
@@ -414,9 +446,9 @@ class KubernetesConnector:
     # ───────────────────────────────────────────────────
     def helm_upgrade(self, params: Dict) -> Dict:
         release = params.get("release")
-        chart   = params.get("chart", release)
+        chart = params.get("chart", release)
         version = params.get("version")
-        ns      = params.get("namespace", self.namespace)
+        ns = params.get("namespace", self.namespace)
 
         if not release:
             return err("helm_upgrade", "release param is required")
@@ -433,16 +465,16 @@ class KubernetesConnector:
         return ok(
             "helm_upgrade",
             {"release": release, "version": version, "namespace": ns},
-            f"{release} upgraded to {version or 'latest'} successfully"
+            f"{release} upgraded to {version or 'latest'} successfully",
         )
 
     # ───────────────────────────────────────────────────
     # HELM ROLLBACK
     # ───────────────────────────────────────────────────
     def helm_rollback(self, params: Dict) -> Dict:
-        release  = params.get("release")
+        release = params.get("release")
         revision = params.get("revision", "0")
-        ns       = params.get("namespace", self.namespace)
+        ns = params.get("namespace", self.namespace)
 
         if not release:
             return err("helm_rollback", "release param is required")
@@ -453,12 +485,14 @@ class KubernetesConnector:
         if result.returncode != 0:
             return err("helm_rollback", result.stderr.strip())
 
-        rev_text = f"revision {revision}" if str(revision) != "0" else "previous revision"
+        rev_text = (
+            f"revision {revision}" if str(revision) != "0" else "previous revision"
+        )
 
         return ok(
             "helm_rollback",
             {"release": release, "revision": revision, "namespace": ns},
-            f"{release} rolled back to {rev_text} successfully"
+            f"{release} rolled back to {rev_text} successfully",
         )
 
     # ───────────────────────────────────────────────────
@@ -466,7 +500,7 @@ class KubernetesConnector:
     # ───────────────────────────────────────────────────
     def auto_diagnose(self, params: Dict) -> Dict:
         service = params.get("target") or params.get("service")
-        ns      = params.get("namespace", self.namespace)
+        ns = params.get("namespace", self.namespace)
 
         diagnosis = {}
         suggested_actions = []
@@ -477,12 +511,14 @@ class KubernetesConnector:
 
         # 2. failing pods
         fail_result = self.get_failing_pods({"namespace": ns})
-        fail_data   = fail_result.get("data", {})
+        fail_data = fail_result.get("data", {})
         diagnosis["failures"] = fail_data
 
         # 3. logs — last 30 min
         if service:
-            log_result = self.fetch_logs({"service": service, "namespace": ns, "since": "30m"})
+            log_result = self.fetch_logs(
+                {"service": service, "namespace": ns, "since": "30m"}
+            )
             diagnosis["logs"] = log_result.get("data")
 
         # 4. recent events
@@ -495,7 +531,9 @@ class KubernetesConnector:
 
         # 6. suggested actions
         if fail_data.get("crash_loop"):
-            suggested_actions.append("rollback — crash loop detected, last deploy may be broken")
+            suggested_actions.append(
+                "rollback — crash loop detected, last deploy may be broken"
+            )
 
         if fail_data.get("oom_killed"):
             suggested_actions.append("increase memory limits — OOMKilled pods detected")
@@ -507,7 +545,9 @@ class KubernetesConnector:
             suggested_actions.append("check logs — pods in failed state")
 
         if not suggested_actions:
-            suggested_actions.append("no critical issues detected — monitor for 5 minutes")
+            suggested_actions.append(
+                "no critical issues detected — monitor for 5 minutes"
+            )
 
         # summary
         issues = fail_data.get("total_issues", 0)
@@ -523,13 +563,13 @@ class KubernetesConnector:
         return ok(
             "auto_diagnose",
             {
-                "service"          : service,
-                "namespace"        : ns,
-                "diagnosis"        : diagnosis,
+                "service": service,
+                "namespace": ns,
+                "diagnosis": diagnosis,
                 "suggested_actions": suggested_actions,
-                "total_issues"     : issues,
+                "total_issues": issues,
             },
-            summary
+            summary,
         )
 
 
@@ -555,7 +595,7 @@ def _parse_duration_to_seconds(duration: str) -> int:
 # ═══════════════════════════════════════════════════════
 def create_connector(config_obj) -> KubernetesConnector:
     connector_cfg = {}
-    namespace     = "default"
+    namespace = "default"
 
     if hasattr(config_obj, "connectors") and config_obj.connectors:
         k8s = config_obj.connectors.kubernetes
@@ -598,7 +638,9 @@ if __name__ == "__main__":
         print(f"🚨  Failures: {result['summary']}")
 
         # test get_events
-        result = connector.execute("get_events", {"namespace": "default", "since": "1h"})
+        result = connector.execute(
+            "get_events", {"namespace": "default", "since": "1h"}
+        )
         print(f"📋  Events: {result['summary']}")
 
     except ConnectionError as e:

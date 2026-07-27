@@ -5,6 +5,7 @@ GET  /api/incident/health     — quick health check
 GET  /api/incident/alerts     — active alerts from watcher
 POST /api/incident/resolve    — resolve an alert
 """
+
 import sys
 import pathlib
 from fastapi import APIRouter, Request, Depends, Query, HTTPException
@@ -22,9 +23,9 @@ router = APIRouter()
 # ═══════════════════════════════════════════════════════
 @router.get("/incident/diagnose")
 async def diagnose(
-    namespace : str = Query("default"),
-    request   : Request = None,
-    api_key   : str = Depends(get_api_key),
+    namespace: str = Query("default"),
+    request: Request = None,
+    api_key: str = Depends(get_api_key),
 ):
     config = request.app.state.config
     if not config:
@@ -32,6 +33,7 @@ async def diagnose(
 
     try:
         from incident.engine import IncidentEngine
+
         engine = IncidentEngine(config)
         result = engine.diagnose(namespace=namespace)
         return result
@@ -44,9 +46,9 @@ async def diagnose(
 # ═══════════════════════════════════════════════════════
 @router.get("/incident/health")
 async def quick_health(
-    namespace : str = Query("default"),
-    request   : Request = None,
-    api_key   : str = Depends(get_api_key),
+    namespace: str = Query("default"),
+    request: Request = None,
+    api_key: str = Depends(get_api_key),
 ):
     config = request.app.state.config
     if not config:
@@ -54,6 +56,7 @@ async def quick_health(
 
     try:
         from incident.engine import IncidentEngine
+
         engine = IncidentEngine(config)
         result = engine.quick_health(namespace=namespace)
         return result
@@ -66,10 +69,10 @@ async def quick_health(
 # ═══════════════════════════════════════════════════════
 @router.get("/incident/alerts")
 async def get_alerts(
-    limit          : int  = Query(20),
+    limit: int = Query(20),
     unresolved_only: bool = Query(False),
-    request        : Request = None,
-    api_key        : str = Depends(get_api_key),
+    request: Request = None,
+    api_key: str = Depends(get_api_key),
 ):
     watcher = getattr(request.app.state, "watcher", None)
     if not watcher:
@@ -77,8 +80,8 @@ async def get_alerts(
 
     alerts = watcher.get_alerts(limit=limit, unresolved_only=unresolved_only)
     return {
-        "alerts"        : alerts,
-        "total"         : len(alerts),
+        "alerts": alerts,
+        "total": len(alerts),
         "watcher_running": watcher.running,
     }
 
@@ -89,8 +92,8 @@ async def get_alerts(
 @router.post("/incident/resolve/{alert_id}")
 async def resolve_alert(
     alert_id: str,
-    request : Request,
-    api_key : str = Depends(get_api_key),
+    request: Request,
+    api_key: str = Depends(get_api_key),
 ):
     watcher = getattr(request.app.state, "watcher", None)
     if not watcher:

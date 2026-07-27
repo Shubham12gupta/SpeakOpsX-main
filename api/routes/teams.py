@@ -8,6 +8,7 @@ POST /api/teams/{id}/members — add member
 DELETE /api/teams/{id}/members/{uid} — remove member
 GET  /api/teams/{id}/members — list members
 """
+
 import sys
 import pathlib
 from fastapi import APIRouter, Request, HTTPException, Depends
@@ -20,7 +21,7 @@ from api.middleware.auth import get_api_key
 from cloud.teams.manager import TeamManager
 from cloud.auth.permissions import CloudRole
 
-router  = APIRouter()
+router = APIRouter()
 manager = TeamManager()
 
 
@@ -28,17 +29,21 @@ class CreateTeamRequest(BaseModel):
     name: str
     plan: str = "free"
 
+
 class AddMemberRequest(BaseModel):
     user_id: str
-    role   : str = "member"
+    role: str = "member"
 
 
 @router.post("/teams")
-async def create_team(body: CreateTeamRequest, request: Request, api_key: str = Depends(get_api_key)):
-    token   = request.headers.get("Authorization", "").replace("Bearer ", "")
+async def create_team(
+    body: CreateTeamRequest, request: Request, api_key: str = Depends(get_api_key)
+):
+    token = request.headers.get("Authorization", "").replace("Bearer ", "")
     user_id = "anonymous"
     if token:
         from cloud.auth.jwt import verify_access_token
+
         payload = verify_access_token(token)
         if payload:
             user_id = payload.get("sub", "anonymous")
@@ -49,10 +54,11 @@ async def create_team(body: CreateTeamRequest, request: Request, api_key: str = 
 
 @router.get("/teams")
 async def list_teams(request: Request, api_key: str = Depends(get_api_key)):
-    token   = request.headers.get("Authorization", "").replace("Bearer ", "")
+    token = request.headers.get("Authorization", "").replace("Bearer ", "")
     user_id = None
     if token:
         from cloud.auth.jwt import verify_access_token
+
         payload = verify_access_token(token)
         if payload:
             user_id = payload.get("sub")
@@ -92,7 +98,9 @@ async def list_members(team_id: str, api_key: str = Depends(get_api_key)):
 
 
 @router.post("/teams/{team_id}/members")
-async def add_member(team_id: str, body: AddMemberRequest, api_key: str = Depends(get_api_key)):
+async def add_member(
+    team_id: str, body: AddMemberRequest, api_key: str = Depends(get_api_key)
+):
     try:
         role = CloudRole(body.role)
     except ValueError:
@@ -101,11 +109,18 @@ async def add_member(team_id: str, body: AddMemberRequest, api_key: str = Depend
     success = manager.add_member(team_id, body.user_id, role)
     if not success:
         raise HTTPException(status_code=404, detail="Team not found")
-    return {"success": True, "team_id": team_id, "user_id": body.user_id, "role": body.role}
+    return {
+        "success": True,
+        "team_id": team_id,
+        "user_id": body.user_id,
+        "role": body.role,
+    }
 
 
 @router.delete("/teams/{team_id}/members/{user_id}")
-async def remove_member(team_id: str, user_id: str, api_key: str = Depends(get_api_key)):
+async def remove_member(
+    team_id: str, user_id: str, api_key: str = Depends(get_api_key)
+):
     success = manager.remove_member(team_id, user_id)
     if not success:
         raise HTTPException(status_code=404, detail="Member not found")

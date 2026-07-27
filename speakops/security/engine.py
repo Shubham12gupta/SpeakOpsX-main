@@ -36,10 +36,10 @@ def context_check(intent: Dict, config: Dict) -> Dict:
             )
 
     return {
-        "environment"     : environment,
-        "namespace"       : env_config.get("namespace", "default"),
-        "restrictions"    : env_config.get("restrictions", False),
-        "auto_confirm"    : env_config.get("auto_confirm", True),
+        "environment": environment,
+        "namespace": env_config.get("namespace", "default"),
+        "restrictions": env_config.get("restrictions", False),
+        "auto_confirm": env_config.get("auto_confirm", True),
         "restricted_hours": restricted_hours,
     }
 
@@ -49,13 +49,13 @@ def context_check(intent: Dict, config: Dict) -> Dict:
 # Is this role allowed to run this operation?
 # ═══════════════════════════════════════════════════════
 def rbac_check(intent: Dict, config: Dict) -> Dict:
-    user_role  = intent.get("user_role", "junior_engineer")
-    operation  = intent.get("operation")
+    user_role = intent.get("user_role", "junior_engineer")
+    operation = intent.get("operation")
     rbac_config = config.get("rbac", {})
-    role_def   = rbac_config.get(user_role, {})
+    role_def = rbac_config.get(user_role, {})
 
     allowed_ops = role_def.get("allowed_operations", [])
-    denied_ops  = role_def.get("denied_operations", [])
+    denied_ops = role_def.get("denied_operations", [])
 
     # denied list check
     if operation in denied_ops:
@@ -74,10 +74,10 @@ def rbac_check(intent: Dict, config: Dict) -> Dict:
     role_requires_confirm = operation in require_confirm_for
 
     return {
-        "user_role"           : user_role,
-        "access"              : role_def.get("access", "read"),
+        "user_role": user_role,
+        "access": role_def.get("access", "read"),
         "role_requires_confirm": role_requires_confirm,
-        "bypass_confirm"      : role_def.get("bypass_confirm", False),
+        "bypass_confirm": role_def.get("bypass_confirm", False),
     }
 
 
@@ -89,58 +89,55 @@ def rbac_check(intent: Dict, config: Dict) -> Dict:
 
 OPERATION_RISK = {
     # read operations — zero risk
-    "get_pods"         : 0.0,
-    "fetch_logs"       : 0.0,
+    "get_pods": 0.0,
+    "fetch_logs": 0.0,
     "get_resource_usage": 0.0,
-    "get_failing_pods" : 0.0,
-    "get_events"       : 0.0,
-    "get_app_health"   : 0.0,
-    "get_out_of_sync"  : 0.0,
+    "get_failing_pods": 0.0,
+    "get_events": 0.0,
+    "get_app_health": 0.0,
+    "get_out_of_sync": 0.0,
     "get_pipeline_status": 0.0,
-    "open_dashboard"   : 0.0,
-    "fetch_metrics"    : 0.0,
-    "get_alerts"       : 0.0,
-    "auto_diagnose"    : 0.0,
-
+    "open_dashboard": 0.0,
+    "fetch_metrics": 0.0,
+    "get_alerts": 0.0,
+    "auto_diagnose": 0.0,
     # low risk
-    "trigger_build"    : 0.2,
+    "trigger_build": 0.2,
     "get_pipeline_status": 0.1,
-
     # medium risk
-    "scale"            : 0.4,
-    "rollout_restart"  : 0.5,
-    "trigger_deploy"   : 0.5,
-    "sync_app"         : 0.4,
-    "helm_upgrade"     : 0.6,
-    "cancel_pipeline"  : 0.3,
-
+    "scale": 0.4,
+    "rollout_restart": 0.5,
+    "trigger_deploy": 0.5,
+    "sync_app": 0.4,
+    "helm_upgrade": 0.6,
+    "cancel_pipeline": 0.3,
     # high risk
-    "rollout_undo"     : 0.7,
-    "rollback_app"     : 0.7,
-    "helm_rollback"    : 0.7,
-
+    "rollout_undo": 0.7,
+    "rollback_app": 0.7,
+    "helm_rollback": 0.7,
     # critical
-    "delete_namespace"  : 1.0,
-    "delete_pvc"        : 1.0,
-    "scale_to_zero"     : 0.9,
+    "delete_namespace": 1.0,
+    "delete_pvc": 1.0,
+    "scale_to_zero": 0.9,
 }
 
 ENVIRONMENT_MULTIPLIER = {
-    "development" : 0.2,
-    "dev"         : 0.2,
-    "staging"     : 0.5,
-    "production"  : 1.0,
-    "prod"        : 1.0,
+    "development": 0.2,
+    "dev": 0.2,
+    "staging": 0.5,
+    "production": 1.0,
+    "prod": 1.0,
 }
 
-def risk_score(intent: Dict, context: Dict) -> Dict:
-    operation   = intent.get("operation", "")
-    environment = context.get("environment", "staging")
-    params      = intent.get("params", {})
 
-    base_risk   = OPERATION_RISK.get(operation, 0.5)
-    env_mult    = ENVIRONMENT_MULTIPLIER.get(environment, 0.5)
-    final_risk  = round(base_risk * env_mult, 2)
+def risk_score(intent: Dict, context: Dict) -> Dict:
+    operation = intent.get("operation", "")
+    environment = context.get("environment", "staging")
+    params = intent.get("params", {})
+
+    base_risk = OPERATION_RISK.get(operation, 0.5)
+    env_mult = ENVIRONMENT_MULTIPLIER.get(environment, 0.5)
+    final_risk = round(base_risk * env_mult, 2)
 
     # extra risk — replicas to 1 or very high
     if "replicas" in params:
@@ -163,9 +160,9 @@ def risk_score(intent: Dict, context: Dict) -> Dict:
         level = "critical"
 
     return {
-        "base_risk"  : base_risk,
-        "final_risk" : final_risk,
-        "risk_level" : level,
+        "base_risk": base_risk,
+        "final_risk": final_risk,
+        "risk_level": level,
     }
 
 
@@ -174,10 +171,10 @@ def risk_score(intent: Dict, context: Dict) -> Dict:
 # Does this violate any safety policies?
 # ═══════════════════════════════════════════════════════
 def policy_check(intent: Dict, config: Dict, context: Dict) -> Dict:
-    operation   = intent.get("operation")
-    params      = intent.get("params", {})
+    operation = intent.get("operation")
+    params = intent.get("params", {})
     environment = context.get("environment", "staging")
-    safety_cfg  = config.get("safety", {})
+    safety_cfg = config.get("safety", {})
 
     violations = []
 
@@ -210,8 +207,8 @@ def policy_check(intent: Dict, config: Dict, context: Dict) -> Dict:
         raise PermissionError("Policy violations: " + " | ".join(violations))
 
     return {
-        "policy_passed"  : True,
-        "dry_run_mode"   : safety_cfg.get("dry_run_mode", False),
+        "policy_passed": True,
+        "dry_run_mode": safety_cfg.get("dry_run_mode", False),
         "blast_radius_on": safety_cfg.get("blast_radius_check", True),
     }
 
@@ -221,20 +218,26 @@ def policy_check(intent: Dict, config: Dict, context: Dict) -> Dict:
 # Does this need extra confirmation?
 # Based on risk + role + environment
 # ═══════════════════════════════════════════════════════
-def mfa_decision( intent: Dict, rbac_result: Dict, risk_result: Dict, context: Dict, policy_result: Dict) -> Dict:
+def mfa_decision(
+    intent: Dict,
+    rbac_result: Dict,
+    risk_result: Dict,
+    context: Dict,
+    policy_result: Dict,
+) -> Dict:
 
-    needs_mfa     = False
-    mfa_reasons   = []
-    auto_confirm  = context.get("auto_confirm", True)
-    risk_level    = risk_result.get("risk_level")
-    bypass        = rbac_result.get("bypass_confirm", False)
-    role_confirm  = rbac_result.get("role_requires_confirm", False)
+    needs_mfa = False
+    mfa_reasons = []
+    auto_confirm = context.get("auto_confirm", True)
+    risk_level = risk_result.get("risk_level")
+    bypass = rbac_result.get("bypass_confirm", False)
+    role_confirm = rbac_result.get("role_requires_confirm", False)
     intent_confirm = intent.get("needs_confirm", False)
 
     # dry run — no mfa needed
     if policy_result.get("dry_run_mode"):
         return {
-            "needs_mfa" : False,
+            "needs_mfa": False,
             "mfa_reasons": ["dry run mode active"],
             "auto_confirm": True,
         }
@@ -242,7 +245,7 @@ def mfa_decision( intent: Dict, rbac_result: Dict, risk_result: Dict, context: D
     # bypass — admin with explicit bypass
     if bypass and risk_level in ["none", "low"]:
         return {
-            "needs_mfa"  : False,
+            "needs_mfa": False,
             "mfa_reasons": ["bypass granted for low risk"],
             "auto_confirm": True,
         }
@@ -268,7 +271,7 @@ def mfa_decision( intent: Dict, rbac_result: Dict, risk_result: Dict, context: D
         mfa_reasons.append(f"risk level is {risk_level}")
 
     return {
-        "needs_mfa"  : needs_mfa,
+        "needs_mfa": needs_mfa,
         "mfa_reasons": mfa_reasons,
         "auto_confirm": not needs_mfa,
     }
@@ -282,22 +285,26 @@ def blast_radius_check(intent: Dict, context: Dict, policy_result: Dict) -> Dict
     if not policy_result.get("blast_radius_on", True):
         return {"blast_radius": "unknown", "warning": None}
 
-    operation   = intent.get("operation")
-    params      = intent.get("params", {})
+    operation = intent.get("operation")
+    params = intent.get("params", {})
     environment = context.get("environment", "staging")
-    warnings    = []
+    warnings = []
 
     # scale impact
     if operation == "scale":
         replicas = int(params.get("replicas", 1))
         if replicas >= 10 and environment in ["production", "prod"]:
-            warnings.append(f"Scaling to {replicas} replicas in production — high resource impact")
+            warnings.append(
+                f"Scaling to {replicas} replicas in production — high resource impact"
+            )
         if replicas == 1:
             warnings.append("Single replica — no redundancy, any failure = downtime")
 
     # rollback impact
     if operation in ["rollout_undo", "rollback_app", "helm_rollback"]:
-        warnings.append("Rollback will revert all recent changes — verify this is intended")
+        warnings.append(
+            "Rollback will revert all recent changes — verify this is intended"
+        )
 
     # restart impact
     if operation == "rollout_restart":
@@ -320,7 +327,7 @@ def blast_radius_check(intent: Dict, context: Dict, policy_result: Dict) -> Dict
 
     return {
         "blast_radius": radius,
-        "warnings"    : warnings,
+        "warnings": warnings,
     }
 
 
@@ -329,13 +336,13 @@ def blast_radius_check(intent: Dict, context: Dict, policy_result: Dict) -> Dict
 # Build the final decision object
 # ═══════════════════════════════════════════════════════
 def final_confirmation(
-    intent       : Dict,
-    context      : Dict,
-    rbac_result  : Dict,
-    risk_result  : Dict,
+    intent: Dict,
+    context: Dict,
+    rbac_result: Dict,
+    risk_result: Dict,
     policy_result: Dict,
-    mfa_result   : Dict,
-    blast_result : Dict,
+    mfa_result: Dict,
+    blast_result: Dict,
 ) -> Dict:
 
     # generate request id
@@ -348,16 +355,16 @@ def final_confirmation(
     # dry run
     if policy_result.get("dry_run_mode"):
         return {
-            "approved"        : False,
-            "dry_run"         : True,
-            "request_id"      : request_id,
+            "approved": False,
+            "dry_run": True,
+            "request_id": request_id,
             "rejection_reason": "Dry run mode active — command will not execute",
-            "preview"         : {
-                "connector" : intent.get("connector"),
-                "operation" : intent.get("operation"),
-                "params"    : intent.get("params"),
+            "preview": {
+                "connector": intent.get("connector"),
+                "operation": intent.get("operation"),
+                "params": intent.get("params"),
                 "environment": context.get("environment"),
-            }
+            },
         }
 
     # critical risk in production — always reject without mfa
@@ -368,28 +375,30 @@ def final_confirmation(
         and not mfa_result.get("auto_confirm")
     ):
         approved = False
-        rejection_reason = "Critical risk operation in production requires explicit voice confirmation"
+        rejection_reason = (
+            "Critical risk operation in production requires explicit voice confirmation"
+        )
 
     return {
-        "approved"        : approved,
-        "dry_run"         : False,
-        "request_id"      : request_id,
+        "approved": approved,
+        "dry_run": False,
+        "request_id": request_id,
         "rejection_reason": rejection_reason,
         "needs_confirmation": mfa_result.get("needs_mfa", False),
         "confirmation_reasons": mfa_result.get("mfa_reasons", []),
-        "execution_ready" : approved and not mfa_result.get("needs_mfa", False),
-        "summary"         : {
-            "connector"   : intent.get("connector"),
-            "operation"   : intent.get("operation"),
-            "params"      : intent.get("params"),
-            "environment" : context.get("environment"),
-            "user_role"   : rbac_result.get("user_role"),
-            "risk_level"  : risk_result.get("risk_level"),
+        "execution_ready": approved and not mfa_result.get("needs_mfa", False),
+        "summary": {
+            "connector": intent.get("connector"),
+            "operation": intent.get("operation"),
+            "params": intent.get("params"),
+            "environment": context.get("environment"),
+            "user_role": rbac_result.get("user_role"),
+            "risk_level": risk_result.get("risk_level"),
             "blast_radius": blast_result.get("blast_radius"),
-            "warnings"    : blast_result.get("warnings", []),
-            "timeout"     : intent.get("timeout", 60),
-            "audit"       : intent.get("audit", {}),
-        }
+            "warnings": blast_result.get("warnings", []),
+            "timeout": intent.get("timeout", 60),
+            "audit": intent.get("audit", {}),
+        },
     }
 
 
@@ -420,9 +429,13 @@ def security_check(intent: Dict) -> Dict:
 
     # Step 7 — Final Confirmation
     result = final_confirmation(
-        intent, context, rbac_result,
-        risk_result, policy_result,
-        mfa_result, blast_result
+        intent,
+        context,
+        rbac_result,
+        risk_result,
+        policy_result,
+        mfa_result,
+        blast_result,
     )
 
     return result
@@ -434,18 +447,18 @@ def security_check(intent: Dict) -> Dict:
 if __name__ == "__main__":
     # mock intent output from intent.py
     mock_intent = {
-        "connector"      : "kubernetes",
-        "operation"      : "scale",
-        "params"         : {"service": "payment", "replicas": 5},
-        "confidence"     : 0.95,
-        "source"         : "regex",
-        "raw_input"      : "scale payment to 5 replicas",
-        "matched_intent" : "scale {service} to {replicas} replicas",
-        "needs_confirm"  : True,
-        "environment"    : "production",
-        "user_role"      : "senior_engineer",
-        "audit"          : {"log": True, "level": "info"},
-        "timeout"        : 60,
+        "connector": "kubernetes",
+        "operation": "scale",
+        "params": {"service": "payment", "replicas": 5},
+        "confidence": 0.95,
+        "source": "regex",
+        "raw_input": "scale payment to 5 replicas",
+        "matched_intent": "scale {service} to {replicas} replicas",
+        "needs_confirm": True,
+        "environment": "production",
+        "user_role": "senior_engineer",
+        "audit": {"log": True, "level": "info"},
+        "timeout": 60,
     }
 
     try:
@@ -458,7 +471,9 @@ if __name__ == "__main__":
         print(f"    Needs Confirmation: {result.get('needs_confirmation')}")
 
         if result.get("confirmation_reasons"):
-            print(f"    Confirm Reasons   : {', '.join(result['confirmation_reasons'])}")
+            print(
+                f"    Confirm Reasons   : {', '.join(result['confirmation_reasons'])}"
+            )
 
         if result.get("rejection_reason"):
             print(f"    Rejected Because  : {result['rejection_reason']}")

@@ -21,25 +21,28 @@ from connectors.kubernetes import KubernetesConnector
 console = Console()
 
 SPEAKOPS_VERSION = "v1.0.0"
-AUDIT_LOG_PATH   = pathlib.Path.home() / ".speakops" / "audit.jsonl"
-ENV_FILE_PATH    = pathlib.Path.home() / ".speakops" / "active_env"
-CONFIG_PATH      = "voice.config.yaml"
+AUDIT_LOG_PATH = pathlib.Path.home() / ".speakops" / "audit.jsonl"
+ENV_FILE_PATH = pathlib.Path.home() / ".speakops" / "active_env"
+CONFIG_PATH = "voice.config.yaml"
 
 
 # ═══════════════════════════════════════════════════════
 # HELPERS
 # ═══════════════════════════════════════════════════════
 
+
 def print_banner():
-    console.print(Panel(
-        Text.assemble(
-            ("SpeakOps ", "bold green"),
-            (SPEAKOPS_VERSION, "dim green"),
-            ("\nTalk to your infrastructure. It listens.", "italic dim white"),
-        ),
-        border_style="green",
-        padding=(0, 2),
-    ))
+    console.print(
+        Panel(
+            Text.assemble(
+                ("SpeakOps ", "bold green"),
+                (SPEAKOPS_VERSION, "dim green"),
+                ("\nTalk to your infrastructure. It listens.", "italic dim white"),
+            ),
+            border_style="green",
+            padding=(0, 2),
+        )
+    )
 
 
 def startup() -> object:
@@ -47,9 +50,7 @@ def startup() -> object:
         config = load_and_validate(CONFIG_PATH)
         return config
     except FileNotFoundError:
-        console.print(
-            "\n[bold red]✗[/bold red] [red]voice.config.yaml not found[/red]"
-        )
+        console.print("\n[bold red]✗[/bold red] [red]voice.config.yaml not found[/red]")
         console.print("[dim]  Run [bold]speakops init[/bold] to create one.[/dim]\n")
         sys.exit(1)
     except ValueError as e:
@@ -75,18 +76,18 @@ def save_active_env(env: str):
 def write_audit(intent: dict, decision: dict, result: dict):
     AUDIT_LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
     entry = {
-        "timestamp"      : datetime.datetime.utcnow().isoformat() + "Z",
-        "raw_input"      : intent.get("raw_input"),
-        "operation"      : intent.get("operation"),
-        "connector"      : intent.get("connector"),
-        "params"         : intent.get("params"),
-        "environment"    : intent.get("environment"),
-        "user_role"      : intent.get("user_role"),
-        "confidence"     : intent.get("confidence"),
-        "risk_level"     : decision.get("summary", {}).get("risk_level"),
-        "approved"       : decision.get("approved"),
-        "success"        : result.get("success") if result else None,
-        "summary"        : result.get("summary") if result else None,
+        "timestamp": datetime.datetime.utcnow().isoformat() + "Z",
+        "raw_input": intent.get("raw_input"),
+        "operation": intent.get("operation"),
+        "connector": intent.get("connector"),
+        "params": intent.get("params"),
+        "environment": intent.get("environment"),
+        "user_role": intent.get("user_role"),
+        "confidence": intent.get("confidence"),
+        "risk_level": decision.get("summary", {}).get("risk_level"),
+        "approved": decision.get("approved"),
+        "success": result.get("success") if result else None,
+        "summary": result.get("summary") if result else None,
     }
     with open(AUDIT_LOG_PATH, "a") as f:
         f.write(json.dumps(entry) + "\n")
@@ -94,14 +95,14 @@ def write_audit(intent: dict, decision: dict, result: dict):
 
 def execute_connector(intent: dict, config) -> dict:
     connector_name = intent.get("connector")
-    operation      = intent.get("operation")
-    params         = intent.get("params", {})
+    operation = intent.get("operation")
+    params = intent.get("params", {})
 
     # ── KUBERNETES ──────────────────────────────────
     if connector_name == "kubernetes":
         ns = "default"
         env_name = intent.get("environment", "staging")
-        env_cfg  = config.environments.get(env_name)
+        env_cfg = config.environments.get(env_name)
         if env_cfg and env_cfg.namespace:
             ns = env_cfg.namespace
 
@@ -153,8 +154,9 @@ def execute_connector(intent: dict, config) -> dict:
     return {
         "success": False,
         "summary": f"Connector '{connector_name}' not implemented",
-        "error"  : f"Connector '{connector_name}' not found",
+        "error": f"Connector '{connector_name}' not found",
     }
+
 
 def capture_voice_text() -> str:
     try:
@@ -164,14 +166,17 @@ def capture_voice_text() -> str:
         import tempfile
         import numpy as np
 
-        RATE    = 16000
-        CHUNK   = 1024
+        RATE = 16000
+        CHUNK = 1024
         SECONDS = 5
 
-        pa     = pyaudio.PyAudio()
+        pa = pyaudio.PyAudio()
         stream = pa.open(
-            format=pyaudio.paInt16, channels=1,
-            rate=RATE, input=True, frames_per_buffer=CHUNK
+            format=pyaudio.paInt16,
+            channels=1,
+            rate=RATE,
+            input=True,
+            frames_per_buffer=CHUNK,
         )
 
         frames = []
@@ -207,7 +212,9 @@ def capture_voice_text() -> str:
 # CLI GROUP
 # ═══════════════════════════════════════════════════════
 @click.group()
-@click.version_option(SPEAKOPS_VERSION, "--version", "-v", message="SpeakOps %(version)s")
+@click.version_option(
+    SPEAKOPS_VERSION, "--version", "-v", message="SpeakOps %(version)s"
+)
 def cli():
     """
     \b
@@ -221,13 +228,13 @@ def cli():
 # COMMAND — listen
 # ═══════════════════════════════════════════════════════
 @cli.command()
-@click.option("--env",  default=None,              help="Environment to target")
+@click.option("--env", default=None, help="Environment to target")
 @click.option("--role", default="senior_engineer", help="Your RBAC role")
 def listen(env, role):
     """Start voice listening mode."""
 
     print_banner()
-    config     = startup()
+    config = startup()
     active_env = env or get_active_env(config)
 
     console.print(
@@ -267,7 +274,9 @@ def listen(env, role):
                 )
                 console.print('[dim]  Say "confirm" or "cancel"[/dim]')
 
-                with console.status("[yellow]Waiting for confirmation...[/yellow]", spinner="dots"):
+                with console.status(
+                    "[yellow]Waiting for confirmation...[/yellow]", spinner="dots"
+                ):
                     confirm_text = capture_voice_text()
 
                 if "confirm" not in confirm_text.lower():
@@ -286,8 +295,7 @@ def listen(env, role):
             )
 
             with console.status(
-                f"[green]Executing {intent.get('operation')}...[/green]",
-                spinner="dots"
+                f"[green]Executing {intent.get('operation')}...[/green]", spinner="dots"
             ):
                 result = execute_connector(intent, config)
 
@@ -317,13 +325,13 @@ def listen(env, role):
 # ═══════════════════════════════════════════════════════
 @cli.command()
 @click.argument("text")
-@click.option("--env",  default=None,              help="Environment to target")
+@click.option("--env", default=None, help="Environment to target")
 @click.option("--role", default="senior_engineer", help="Your RBAC role")
-@click.option("--dry",  is_flag=True,              help="Dry run — preview only")
+@click.option("--dry", is_flag=True, help="Dry run — preview only")
 def run(text, env, role, dry):
     """Run a command by text instead of voice."""
 
-    config     = startup()
+    config = startup()
     active_env = env or get_active_env(config)
 
     console.print(f'\n[blue]❯[/blue] [bold]"{text}"[/bold]\n')
@@ -357,8 +365,7 @@ def run(text, env, role, dry):
                 return
 
         with console.status(
-            f"[green]Executing {intent.get('operation')}...[/green]",
-            spinner="dots"
+            f"[green]Executing {intent.get('operation')}...[/green]", spinner="dots"
         ):
             result = execute_connector(intent, config)
 
@@ -391,20 +398,24 @@ def validate():
         console.print("[bold green]✓ Config is valid[/bold green]\n")
 
         table = Table(box=box.SIMPLE, show_header=False, padding=(0, 2))
-        table.add_column("Key",   style="dim")
+        table.add_column("Key", style="dim")
         table.add_column("Value", style="bold white")
 
-        table.add_row("Project",      config.meta.project_name)
-        table.add_row("Version",      config.meta.version)
-        table.add_row("Owner",        config.meta.owner_email or "—")
+        table.add_row("Project", config.meta.project_name)
+        table.add_row("Version", config.meta.version)
+        table.add_row("Owner", config.meta.owner_email or "—")
         table.add_row("Environments", ", ".join(config.environments.keys()))
 
         connectors = []
         if config.connectors:
-            if config.connectors.kubernetes: connectors.append("kubernetes")
-            if config.connectors.jenkins:    connectors.append("jenkins")
-            if config.connectors.argocd:     connectors.append("argocd")
-            if config.connectors.grafana:    connectors.append("grafana")
+            if config.connectors.kubernetes:
+                connectors.append("kubernetes")
+            if config.connectors.jenkins:
+                connectors.append("jenkins")
+            if config.connectors.argocd:
+                connectors.append("argocd")
+            if config.connectors.grafana:
+                connectors.append("grafana")
         table.add_row("Connectors", ", ".join(connectors) or "—")
 
         intents = get_all_intents(config)
@@ -429,7 +440,7 @@ def validate():
 def status():
     """Check connector and cluster health."""
 
-    config     = startup()
+    config = startup()
     active_env = get_active_env(config)
 
     console.print(f"\n[bold]SpeakOps Status[/bold]  [dim]{SPEAKOPS_VERSION}[/dim]\n")
@@ -448,9 +459,15 @@ def status():
                 k8s.connect()
                 healthy = k8s.health_check()
                 if healthy:
-                    table.add_row("kubernetes", "[green]✓ Connected[/green]", "Cluster reachable")
+                    table.add_row(
+                        "kubernetes", "[green]✓ Connected[/green]", "Cluster reachable"
+                    )
                 else:
-                    table.add_row("kubernetes", "[red]✗ Unreachable[/red]", "Cluster not responding")
+                    table.add_row(
+                        "kubernetes",
+                        "[red]✗ Unreachable[/red]",
+                        "Cluster not responding",
+                    )
             except Exception as e:
                 table.add_row("kubernetes", "[red]✗ Error[/red]", str(e)[:50])
 
@@ -473,13 +490,16 @@ def status():
 def enroll():
     """Enroll your voice profile for biometric authentication."""
 
-    console.print(Panel(
-        "[bold green]Voice Enrollment[/bold green]\n"
-        "[dim]You will speak 3 times to build your voice profile.\n"
-        "Say the same phrase each time:[/dim]\n\n"
-        '[bold white]"Authorize SpeakOps access"[/bold white]',
-        border_style="green", padding=(1, 2)
-    ))
+    console.print(
+        Panel(
+            "[bold green]Voice Enrollment[/bold green]\n"
+            "[dim]You will speak 3 times to build your voice profile.\n"
+            "Say the same phrase each time:[/dim]\n\n"
+            '[bold white]"Authorize SpeakOps access"[/bold white]',
+            border_style="green",
+            padding=(1, 2),
+        )
+    )
 
     if not click.confirm("\n  Ready to start?"):
         console.print("[dim]Enrollment cancelled.[/dim]\n")
@@ -496,7 +516,9 @@ def enroll():
         for i in range(1, 4):
             console.print(f"\n[bold]Sample {i}/3[/bold] — speak now")
 
-            with console.status(f"[green]Recording sample {i}...[/green]", spinner="dots"):
+            with console.status(
+                f"[green]Recording sample {i}...[/green]", spinner="dots"
+            ):
                 text = capture_voice_text()
 
             console.print(f"[green]✓[/green] Sample {i} recorded")
@@ -506,9 +528,14 @@ def enroll():
             profile_path = pathlib.Path.home() / ".speakops" / "voice.enc"
             profile_path.parent.mkdir(parents=True, exist_ok=True)
 
-            key  = fernet.Fernet.generate_key()
-            f    = fernet.Fernet(key)
-            data = pickle.dumps({"samples": samples, "enrolled_at": datetime.datetime.utcnow().isoformat()})
+            key = fernet.Fernet.generate_key()
+            f = fernet.Fernet(key)
+            data = pickle.dumps(
+                {
+                    "samples": samples,
+                    "enrolled_at": datetime.datetime.utcnow().isoformat(),
+                }
+            )
             encrypted = f.encrypt(data)
 
             profile_path.write_bytes(encrypted)
@@ -532,8 +559,8 @@ def enroll():
 # COMMAND — audit
 # ═══════════════════════════════════════════════════════
 @cli.command()
-@click.option("--last", default=10,  help="Show last N entries", type=int)
-@click.option("--env",  default=None, help="Filter by environment")
+@click.option("--last", default=10, help="Show last N entries", type=int)
+@click.option("--env", default=None, help="Filter by environment")
 def audit(last, env):
     """View command history and audit log."""
 
@@ -560,23 +587,25 @@ def audit(last, env):
         console.print("\n[dim]No matching audit entries.[/dim]\n")
         return
 
-    console.print(f"\n[bold]Audit Log[/bold] [dim](last {len(entries)} entries)[/dim]\n")
+    console.print(
+        f"\n[bold]Audit Log[/bold] [dim](last {len(entries)} entries)[/dim]\n"
+    )
 
     table = Table(box=box.SIMPLE, padding=(0, 1))
-    table.add_column("Time",        style="dim",        no_wrap=True)
-    table.add_column("Operation",   style="bold white")
-    table.add_column("Params",      style="dim")
-    table.add_column("Env",         style="cyan")
-    table.add_column("Risk",        style="yellow")
+    table.add_column("Time", style="dim", no_wrap=True)
+    table.add_column("Operation", style="bold white")
+    table.add_column("Params", style="dim")
+    table.add_column("Env", style="cyan")
+    table.add_column("Risk", style="yellow")
     table.add_column("Status")
 
     for e in entries:
-        ts        = e.get("timestamp", "")[:19].replace("T", " ")
+        ts = e.get("timestamp", "")[:19].replace("T", " ")
         operation = e.get("operation", "—")
-        params    = str(e.get("params", {}))[:30]
-        env_name  = e.get("environment", "—")
-        risk      = e.get("risk_level", "—")
-        success   = e.get("success")
+        params = str(e.get("params", {}))[:30]
+        env_name = e.get("environment", "—")
+        risk = e.get("risk_level", "—")
+        success = e.get("success")
 
         if success is True:
             status = "[green]✓ OK[/green]"
@@ -623,17 +652,19 @@ def env_use(environment):
 def env_show():
     """Show active environment."""
 
-    config     = startup()
+    config = startup()
     active_env = get_active_env(config)
-    env_cfg    = config.environments.get(active_env)
+    env_cfg = config.environments.get(active_env)
 
-    console.print(f"\n[bold]Active environment:[/bold] [bold green]{active_env}[/bold green]\n")
+    console.print(
+        f"\n[bold]Active environment:[/bold] [bold green]{active_env}[/bold green]\n"
+    )
 
     if env_cfg:
         table = Table(box=box.SIMPLE, show_header=False, padding=(0, 2))
-        table.add_column("Key",   style="dim")
+        table.add_column("Key", style="dim")
         table.add_column("Value", style="bold white")
-        table.add_row("Namespace",    env_cfg.namespace or "default")
+        table.add_row("Namespace", env_cfg.namespace or "default")
         table.add_row("Auto confirm", str(env_cfg.auto_confirm))
         table.add_row("Restrictions", str(env_cfg.restrictions))
         console.print(table)
@@ -644,12 +675,12 @@ def env_show():
 # ═══════════════════════════════════════════════════════
 @cli.command("dry-run")
 @click.argument("text")
-@click.option("--env",  default=None,              help="Environment to target")
+@click.option("--env", default=None, help="Environment to target")
 @click.option("--role", default="senior_engineer", help="Your RBAC role")
 def dry_run(text, env, role):
     """Preview what a command would do without executing."""
 
-    config     = startup()
+    config = startup()
     active_env = env or get_active_env(config)
 
     console.print(f'\n[yellow][DRY RUN][/yellow] [bold]"{text}"[/bold]\n')
@@ -816,16 +847,16 @@ def _print_decision(intent: dict, decision: dict):
     table.add_column("Field", style="dim")
     table.add_column("Value", style="bold white")
 
-    table.add_row("Connector",    intent.get("connector", "—"))
-    table.add_row("Operation",    intent.get("operation", "—"))
-    table.add_row("Params",       str(intent.get("params", {})))
-    table.add_row("Environment",  intent.get("environment", "—"))
-    table.add_row("Confidence",   str(intent.get("confidence", "—")))
-    table.add_row("Source",       intent.get("source", "—"))
-    table.add_row("Risk level",   summary.get("risk_level", "—"))
+    table.add_row("Connector", intent.get("connector", "—"))
+    table.add_row("Operation", intent.get("operation", "—"))
+    table.add_row("Params", str(intent.get("params", {})))
+    table.add_row("Environment", intent.get("environment", "—"))
+    table.add_row("Confidence", str(intent.get("confidence", "—")))
+    table.add_row("Source", intent.get("source", "—"))
+    table.add_row("Risk level", summary.get("risk_level", "—"))
     table.add_row("Blast radius", summary.get("blast_radius", "—"))
-    table.add_row("Needs confirm",str(decision.get("needs_confirmation", False)))
-    table.add_row("Approved",     str(decision.get("approved", False)))
+    table.add_row("Needs confirm", str(decision.get("needs_confirmation", False)))
+    table.add_row("Approved", str(decision.get("approved", False)))
 
     warnings = summary.get("warnings", [])
     if warnings:

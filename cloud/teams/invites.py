@@ -1,6 +1,7 @@
 """
 SpeakOpsX V5 — Team Invitations
 """
+
 import uuid
 import datetime
 import pathlib
@@ -27,17 +28,21 @@ class InviteManager:
     def _save(self):
         INVITES_FILE.write_text(json.dumps(self._data, indent=2))
 
-    def create_invite(self, team_id: str, email: str, role: str = "member", invited_by: str = "") -> Dict:
-        token  = str(uuid.uuid4())
+    def create_invite(
+        self, team_id: str, email: str, role: str = "member", invited_by: str = ""
+    ) -> Dict:
+        token = str(uuid.uuid4())
         invite = {
-            "token"     : token,
-            "team_id"   : team_id,
-            "email"     : email,
-            "role"      : role,
+            "token": token,
+            "team_id": team_id,
+            "email": email,
+            "role": role,
             "invited_by": invited_by,
             "created_at": datetime.datetime.utcnow().isoformat(),
-            "expires_at": (datetime.datetime.utcnow() + datetime.timedelta(days=7)).isoformat(),
-            "accepted"  : False,
+            "expires_at": (
+                datetime.datetime.utcnow() + datetime.timedelta(days=7)
+            ).isoformat(),
+            "accepted": False,
         }
         self._data["invites"][token] = invite
         self._save()

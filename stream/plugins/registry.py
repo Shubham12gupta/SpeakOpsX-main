@@ -2,6 +2,7 @@
 SpeakOpsX V4 — Plugin Registry
 Discovers, loads and manages plugins
 """
+
 import sys
 import importlib
 import pathlib
@@ -31,15 +32,15 @@ class PluginRegistry:
     # AUTO DISCOVER from plugins/ folder
     # ───────────────────────────────────────────────────
     def discover(self, plugins_dir: str = "plugins") -> int:
-        path    = pathlib.Path(plugins_dir)
-        loaded  = 0
+        path = pathlib.Path(plugins_dir)
+        loaded = 0
 
         for f in path.glob("*.py"):
             if f.name.startswith("_") or f.name in ("base.py", "registry.py"):
                 continue
             try:
                 module_name = f"plugins.{f.stem}"
-                module      = importlib.import_module(module_name)
+                module = importlib.import_module(module_name)
 
                 for attr_name in dir(module):
                     attr = getattr(module, attr_name)
@@ -71,16 +72,13 @@ class PluginRegistry:
         if not plugin:
             return {
                 "success": False,
-                "error"  : f"Plugin '{plugin_name}' not found",
+                "error": f"Plugin '{plugin_name}' not found",
                 "summary": f"Plugin not registered",
             }
         return plugin.execute(operation, params)
 
     def health_check_all(self) -> Dict[str, bool]:
-        return {
-            name: plugin.health_check()
-            for name, plugin in self._plugins.items()
-        }
+        return {name: plugin.health_check() for name, plugin in self._plugins.items()}
 
     def __len__(self):
         return len(self._plugins)

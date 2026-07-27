@@ -2,6 +2,7 @@
 SpeakOpsX V5 — Auto Responder
 Automatic remediation based on incident findings
 """
+
 import sys
 import pathlib
 import datetime
@@ -16,28 +17,28 @@ sys.path.insert(0, str(ROOT))
 # ═══════════════════════════════════════════════════════
 RULES = [
     {
-        "trigger"    : "crash_loop",
-        "severity"   : "critical",
-        "action"     : "rollback",
+        "trigger": "crash_loop",
+        "severity": "critical",
+        "action": "rollback",
         "description": "Auto-rollback deployment on crash loop",
-        "enabled"    : True,
-        "confirm"    : True,   # always confirm before auto-remediate
+        "enabled": True,
+        "confirm": True,  # always confirm before auto-remediate
     },
     {
-        "trigger"    : "oom_killed",
-        "severity"   : "high",
-        "action"     : "scale_up",
+        "trigger": "oom_killed",
+        "severity": "high",
+        "action": "scale_up",
         "description": "Scale up replicas when OOMKilled",
-        "enabled"    : True,
-        "confirm"    : True,
+        "enabled": True,
+        "confirm": True,
     },
     {
-        "trigger"    : "pending_pods",
-        "severity"   : "medium",
-        "action"     : "notify",
+        "trigger": "pending_pods",
+        "severity": "medium",
+        "action": "notify",
         "description": "Notify team when pods stuck in pending",
-        "enabled"    : True,
-        "confirm"    : False,
+        "enabled": True,
+        "confirm": False,
     },
 ]
 
@@ -48,20 +49,20 @@ RULES = [
 class AutoResponder:
 
     def __init__(self, config=None, dry_run: bool = True):
-        self.config  = config
-        self.dry_run = dry_run   # V5 default: dry_run=True for safety
-        self.history : List[Dict] = []
+        self.config = config
+        self.dry_run = dry_run  # V5 default: dry_run=True for safety
+        self.history: List[Dict] = []
 
     # ───────────────────────────────────────────────────
     # RESPOND TO DIAGNOSIS
     # ───────────────────────────────────────────────────
     def respond(self, diagnosis: Dict) -> List[Dict]:
         findings = diagnosis.get("findings", [])
-        actions  = []
+        actions = []
 
         for finding in findings:
             finding_type = finding.get("type", "")
-            rule         = self._find_rule(finding_type)
+            rule = self._find_rule(finding_type)
 
             if not rule or not rule.get("enabled"):
                 continue
@@ -87,42 +88,44 @@ class AutoResponder:
     # ───────────────────────────────────────────────────
     # BUILD ACTION
     # ───────────────────────────────────────────────────
-    def _build_action(self, finding: Dict, rule: Dict, diagnosis: Dict) -> Optional[Dict]:
+    def _build_action(
+        self, finding: Dict, rule: Dict, diagnosis: Dict
+    ) -> Optional[Dict]:
         action_type = rule.get("action")
-        pods        = finding.get("pods", [])
-        namespace   = diagnosis.get("namespace", "default")
-        timestamp   = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        pods = finding.get("pods", [])
+        namespace = diagnosis.get("namespace", "default")
+        timestamp = datetime.datetime.now(datetime.timezone.utc).isoformat()
 
         action = {
-            "id"         : f"{action_type}_{int(datetime.datetime.now().timestamp())}",
-            "type"       : action_type,
-            "trigger"    : finding.get("type"),
-            "severity"   : finding.get("severity"),
+            "id": f"{action_type}_{int(datetime.datetime.now().timestamp())}",
+            "type": action_type,
+            "trigger": finding.get("type"),
+            "severity": finding.get("severity"),
             "description": rule.get("description"),
-            "namespace"  : namespace,
-            "pods"       : pods,
-            "dry_run"    : self.dry_run,
+            "namespace": namespace,
+            "pods": pods,
+            "dry_run": self.dry_run,
             "requires_confirm": rule.get("confirm", True),
-            "status"     : "pending",
-            "timestamp"  : timestamp,
+            "status": "pending",
+            "timestamp": timestamp,
         }
 
         if action_type == "rollback":
             service = self._extract_service(pods)
-            action["command"]   = f"rollback {service}"
-            action["service"]   = service
+            action["command"] = f"rollback {service}"
+            action["service"] = service
             action["operation"] = "rollout_undo"
 
         elif action_type == "scale_up":
             service = self._extract_service(pods)
-            action["command"]   = f"scale {service} to higher replicas"
-            action["service"]   = service
+            action["command"] = f"scale {service} to higher replicas"
+            action["service"] = service
             action["operation"] = "scale"
 
         elif action_type == "notify":
-            action["command"]   = "notify team"
+            action["command"] = "notify team"
             action["operation"] = "notify"
-            action["message"]   = finding.get("message", "")
+            action["message"] = finding.get("message", "")
 
         return action
 
@@ -131,7 +134,7 @@ class AutoResponder:
     # ───────────────────────────────────────────────────
     def _execute_action(self, action: Dict) -> Dict:
         operation = action.get("operation")
-        service   = action.get("service", "")
+        service = action.get("service", "")
         namespace = action.get("namespace", "default")
 
         result = {"success": False, "message": "Not executed"}
@@ -139,16 +142,26 @@ class AutoResponder:
         try:
             if operation == "rollout_undo" and service:
                 from connectors.kubernetes import KubernetesConnector
+
                 k8s_cfg = {}
-                if self.config and self.config.connectors and self.config.connectors.kubernetes:
+                if (
+                    self.config
+                    and self.config.connectors
+                    and self.config.connectors.kubernetes
+                ):
                     k8s_cfg = self.config.connectors.kubernetes.model_dump()
 
-                k8s    = KubernetesConnector(k8s_cfg, namespace=namespace)
+                k8s = KubernetesConnector(k8s_cfg, namespace=namespace)
                 k8s.connect()
-                result = k8s.execute("rollout_undo", {"service": service, "namespace": namespace})
+                result = k8s.execute(
+                    "rollout_undo", {"service": service, "namespace": namespace}
+                )
 
             elif operation == "notify":
-                result = {"success": True, "message": f"Notification sent: {action.get('message')}"}
+                result = {
+                    "success": True,
+                    "message": f"Notification sent: {action.get('message')}",
+                }
 
         except Exception as e:
             result = {"success": False, "message": str(e)}

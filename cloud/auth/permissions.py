@@ -1,63 +1,80 @@
 """
 SpeakOpsX V5 — Cloud RBAC Permissions
 """
+
 from enum import Enum
 from typing import List, Dict
 
 
 class CloudRole(str, Enum):
-    OWNER   = "owner"
-    ADMIN   = "admin"
-    MEMBER  = "member"
-    VIEWER  = "viewer"
+    OWNER = "owner"
+    ADMIN = "admin"
+    MEMBER = "member"
+    VIEWER = "viewer"
 
 
 class Plan(str, Enum):
-    FREE       = "free"
-    PRO        = "pro"
+    FREE = "free"
+    PRO = "pro"
     ENTERPRISE = "enterprise"
 
 
 PLAN_LIMITS = {
     Plan.FREE: {
-        "max_users"      : 1,
-        "max_clusters"   : 1,
+        "max_users": 1,
+        "max_clusters": 1,
         "audit_retention": 7,
-        "connectors"     : ["kubernetes"],
-        "voice_commands" : 50,
+        "connectors": ["kubernetes"],
+        "voice_commands": 50,
     },
     Plan.PRO: {
-        "max_users"      : 10,
-        "max_clusters"   : 5,
+        "max_users": 10,
+        "max_clusters": 5,
         "audit_retention": 90,
-        "connectors"     : ["kubernetes", "jenkins", "argocd", "grafana"],
-        "voice_commands" : 500,
+        "connectors": ["kubernetes", "jenkins", "argocd", "grafana"],
+        "voice_commands": 500,
     },
     Plan.ENTERPRISE: {
-        "max_users"      : -1,
-        "max_clusters"   : -1,
+        "max_users": -1,
+        "max_clusters": -1,
         "audit_retention": 365,
-        "connectors"     : ["*"],
-        "voice_commands" : -1,
+        "connectors": ["*"],
+        "voice_commands": -1,
     },
 }
 
 ROLE_PERMISSIONS = {
     CloudRole.OWNER: [
-        "billing.manage", "team.manage", "cluster.manage",
-        "config.write", "config.read", "execute.write",
-        "execute.read", "audit.read", "plugin.manage",
+        "billing.manage",
+        "team.manage",
+        "cluster.manage",
+        "config.write",
+        "config.read",
+        "execute.write",
+        "execute.read",
+        "audit.read",
+        "plugin.manage",
     ],
     CloudRole.ADMIN: [
-        "team.manage", "cluster.manage", "config.write",
-        "config.read", "execute.write", "execute.read",
-        "audit.read", "plugin.manage",
+        "team.manage",
+        "cluster.manage",
+        "config.write",
+        "config.read",
+        "execute.write",
+        "execute.read",
+        "audit.read",
+        "plugin.manage",
     ],
     CloudRole.MEMBER: [
-        "config.read", "execute.write", "execute.read", "audit.read",
+        "config.read",
+        "execute.write",
+        "execute.read",
+        "audit.read",
     ],
     CloudRole.VIEWER: [
-        "config.read", "execute.read", "audit.read",
+        "config.read",
+        "execute.read",
+        "audit.read",
     ],
 }
 

@@ -10,20 +10,21 @@ from requests.auth import HTTPBasicAuth
 # ═══════════════════════════════════════════════════════
 def ok(operation: str, data: Any, summary: str) -> Dict:
     return {
-        "success"  : True,
+        "success": True,
         "operation": operation,
-        "data"     : data,
-        "summary"  : summary,
-        "error"    : None,
+        "data": data,
+        "summary": summary,
+        "error": None,
     }
+
 
 def err(operation: str, error: str) -> Dict:
     return {
-        "success"  : False,
+        "success": False,
         "operation": operation,
-        "data"     : None,
-        "summary"  : f"Failed: {error}",
-        "error"    : error,
+        "data": None,
+        "summary": f"Failed: {error}",
+        "error": error,
     }
 
 
@@ -33,19 +34,20 @@ def err(operation: str, error: str) -> Dict:
 class JenkinsConnector:
 
     def __init__(self, connector_config: Dict):
-        self.config    = connector_config
-        self.url       = self._resolve(connector_config.get("url", ""))
-        self.token     = self._resolve(connector_config.get("api_key", ""))
-        self.username  = self._resolve(connector_config.get("username", "admin"))
-        self.jobs      = connector_config.get("jobs", {})
+        self.config = connector_config
+        self.url = self._resolve(connector_config.get("url", ""))
+        self.token = self._resolve(connector_config.get("api_key", ""))
+        self.username = self._resolve(connector_config.get("username", "admin"))
+        self.jobs = connector_config.get("jobs", {})
         self.connected = False
-        self.session   = None
+        self.session = None
 
     # ───────────────────────────────────────────────────
     # RESOLVE ENV VARS
     # ───────────────────────────────────────────────────
     def _resolve(self, value: str) -> str:
         import os
+
         if value and value.startswith("${") and value.endswith("}"):
             var_name = value[2:-1]
             return os.environ.get(var_name, "")
@@ -62,9 +64,11 @@ class JenkinsConnector:
 
         self.session = requests.Session()
         self.session.auth = HTTPBasicAuth(self.username, self.token)
-        self.session.headers.update({
-            "Content-Type": "application/json",
-        })
+        self.session.headers.update(
+            {
+                "Content-Type": "application/json",
+            }
+        )
         self.connected = True
         return True
 
@@ -73,10 +77,7 @@ class JenkinsConnector:
     # ───────────────────────────────────────────────────
     def health_check(self) -> bool:
         try:
-            resp = self.session.get(
-                f"{self.url}/api/json",
-                timeout=5
-            )
+            resp = self.session.get(f"{self.url}/api/json", timeout=5)
             return resp.status_code == 200
         except Exception:
             return False
@@ -89,12 +90,12 @@ class JenkinsConnector:
             self.connect()
 
         routes = {
-            "trigger_build"       : self.trigger_build,
-            "trigger_deploy"      : self.trigger_deploy,
-            "get_pipeline_status" : self.get_pipeline_status,
-            "cancel_pipeline"     : self.cancel_pipeline,
-            "get_build_logs"      : self.get_build_logs,
-            "get_all_jobs"        : self.get_all_jobs,
+            "trigger_build": self.trigger_build,
+            "trigger_deploy": self.trigger_deploy,
+            "get_pipeline_status": self.get_pipeline_status,
+            "cancel_pipeline": self.cancel_pipeline,
+            "get_build_logs": self.get_build_logs,
+            "get_all_jobs": self.get_all_jobs,
         }
 
         handler = routes.get(operation)
@@ -114,7 +115,7 @@ class JenkinsConnector:
     # TRIGGER BUILD
     # ───────────────────────────────────────────────────
     def trigger_build(self, params: Dict) -> Dict:
-        branch   = params.get("branch", "main")
+        branch = params.get("branch", "main")
         job_name = params.get("job") or self.jobs.get("build", "")
 
         if not job_name:
@@ -123,7 +124,7 @@ class JenkinsConnector:
         # get crumb for CSRF
         crumb = self._get_crumb()
 
-        url  = f"{self.url}/job/{job_name}/buildWithParameters"
+        url = f"{self.url}/job/{job_name}/buildWithParameters"
         data = {"BRANCH": branch}
 
         headers = {}
@@ -136,27 +137,29 @@ class JenkinsConnector:
             return ok(
                 "trigger_build",
                 {"job": job_name, "branch": branch},
-                f"Build triggered for {job_name} on branch {branch}"
+                f"Build triggered for {job_name} on branch {branch}",
             )
 
-        return err("trigger_build", f"Jenkins returned {resp.status_code}: {resp.text[:100]}")
+        return err(
+            "trigger_build", f"Jenkins returned {resp.status_code}: {resp.text[:100]}"
+        )
 
     # ───────────────────────────────────────────────────
     # TRIGGER DEPLOY
     # ───────────────────────────────────────────────────
     def trigger_deploy(self, params: Dict) -> Dict:
-        branch      = params.get("branch", "main")
+        branch = params.get("branch", "main")
         environment = params.get("environment", "staging")
-        job_name    = params.get("job") or self.jobs.get("deploy", "")
+        job_name = params.get("job") or self.jobs.get("deploy", "")
 
         if not job_name:
             return err("trigger_deploy", "No deploy job configured")
 
         crumb = self._get_crumb()
 
-        url  = f"{self.url}/job/{job_name}/buildWithParameters"
+        url = f"{self.url}/job/{job_name}/buildWithParameters"
         data = {
-            "BRANCH"     : branch,
+            "BRANCH": branch,
             "ENVIRONMENT": environment,
         }
 
@@ -170,7 +173,7 @@ class JenkinsConnector:
             return ok(
                 "trigger_deploy",
                 {"job": job_name, "branch": branch, "environment": environment},
-                f"Deploy triggered — {branch} → {environment}"
+                f"Deploy triggered — {branch} → {environment}",
             )
 
         return err("trigger_deploy", f"Jenkins returned {resp.status_code}")
@@ -184,7 +187,7 @@ class JenkinsConnector:
         if not job_name:
             return err("get_pipeline_status", "No job name provided")
 
-        url  = f"{self.url}/job/{job_name}/lastBuild/api/json"
+        url = f"{self.url}/job/{job_name}/lastBuild/api/json"
         resp = self.session.get(url, timeout=10)
 
         if resp.status_code == 404:
@@ -193,10 +196,10 @@ class JenkinsConnector:
         if resp.status_code != 200:
             return err("get_pipeline_status", f"Jenkins returned {resp.status_code}")
 
-        data     = resp.json()
-        result   = data.get("result", "IN_PROGRESS")
+        data = resp.json()
+        result = data.get("result", "IN_PROGRESS")
         building = data.get("building", False)
-        number   = data.get("number", "?")
+        number = data.get("number", "?")
         duration = data.get("duration", 0)
 
         status = "RUNNING" if building else (result or "UNKNOWN")
@@ -208,13 +211,13 @@ class JenkinsConnector:
         return ok(
             "get_pipeline_status",
             {
-                "job"     : job_name,
-                "build"   : number,
-                "status"  : status,
+                "job": job_name,
+                "build": number,
+                "status": status,
                 "building": building,
                 "duration": duration,
             },
-            summary
+            summary,
         )
 
     # ───────────────────────────────────────────────────
@@ -227,15 +230,17 @@ class JenkinsConnector:
             return err("cancel_pipeline", "No job name provided")
 
         # get last build number
-        url  = f"{self.url}/job/{job_name}/lastBuild/api/json"
+        url = f"{self.url}/job/{job_name}/lastBuild/api/json"
         resp = self.session.get(url, timeout=10)
 
         if resp.status_code != 200:
-            return err("cancel_pipeline", f"Could not get build info: {resp.status_code}")
+            return err(
+                "cancel_pipeline", f"Could not get build info: {resp.status_code}"
+            )
 
-        data     = resp.json()
+        data = resp.json()
         building = data.get("building", False)
-        number   = data.get("number")
+        number = data.get("number")
 
         if not building:
             return err("cancel_pipeline", f"Job {job_name} is not currently running")
@@ -246,13 +251,13 @@ class JenkinsConnector:
             headers[crumb["crumbRequestField"]] = crumb["crumb"]
 
         stop_url = f"{self.url}/job/{job_name}/{number}/stop"
-        resp     = self.session.post(stop_url, headers=headers, timeout=10)
+        resp = self.session.post(stop_url, headers=headers, timeout=10)
 
         if resp.status_code in [200, 302]:
             return ok(
                 "cancel_pipeline",
                 {"job": job_name, "build": number},
-                f"Build #{number} of {job_name} cancelled"
+                f"Build #{number} of {job_name} cancelled",
             )
 
         return err("cancel_pipeline", f"Jenkins returned {resp.status_code}")
@@ -262,12 +267,12 @@ class JenkinsConnector:
     # ───────────────────────────────────────────────────
     def get_build_logs(self, params: Dict) -> Dict:
         job_name = params.get("job") or self.jobs.get("build", "")
-        lines    = int(params.get("lines", 50))
+        lines = int(params.get("lines", 50))
 
         if not job_name:
             return err("get_build_logs", "No job name provided")
 
-        url  = f"{self.url}/job/{job_name}/lastBuild/consoleText"
+        url = f"{self.url}/job/{job_name}/lastBuild/consoleText"
         resp = self.session.get(url, timeout=15)
 
         if resp.status_code != 200:
@@ -279,14 +284,14 @@ class JenkinsConnector:
         return ok(
             "get_build_logs",
             {"job": job_name, "lines": last_lines, "total": len(log_lines)},
-            f"Last {len(last_lines)} lines from {job_name}"
+            f"Last {len(last_lines)} lines from {job_name}",
         )
 
     # ───────────────────────────────────────────────────
     # GET ALL JOBS
     # ───────────────────────────────────────────────────
     def get_all_jobs(self, params: Dict) -> Dict:
-        url  = f"{self.url}/api/json?tree=jobs[name,color,lastBuild[result,building]]"
+        url = f"{self.url}/api/json?tree=jobs[name,color,lastBuild[result,building]]"
         resp = self.session.get(url, timeout=10)
 
         if resp.status_code != 200:
@@ -296,14 +301,20 @@ class JenkinsConnector:
 
         summary_jobs = []
         for j in jobs:
-            last  = j.get("lastBuild") or {}
+            last = j.get("lastBuild") or {}
             color = j.get("color", "")
-            status = "RUNNING" if last.get("building") else (last.get("result") or "NO BUILDS")
-            summary_jobs.append({
-                "name"  : j["name"],
-                "status": status,
-                "color" : color,
-            })
+            status = (
+                "RUNNING"
+                if last.get("building")
+                else (last.get("result") or "NO BUILDS")
+            )
+            summary_jobs.append(
+                {
+                    "name": j["name"],
+                    "status": status,
+                    "color": color,
+                }
+            )
 
         passing = sum(1 for j in summary_jobs if j["status"] == "SUCCESS")
         failing = sum(1 for j in summary_jobs if j["status"] == "FAILURE")
@@ -318,10 +329,7 @@ class JenkinsConnector:
     # ───────────────────────────────────────────────────
     def _get_crumb(self) -> Optional[Dict]:
         try:
-            resp = self.session.get(
-                f"{self.url}/crumbIssuer/api/json",
-                timeout=5
-            )
+            resp = self.session.get(f"{self.url}/crumbIssuer/api/json", timeout=5)
             if resp.status_code == 200:
                 return resp.json()
         except Exception:
@@ -337,7 +345,9 @@ def create_connector(config_obj) -> JenkinsConnector:
     if hasattr(config_obj, "connectors") and config_obj.connectors:
         jenkins = config_obj.connectors.jenkins
         if jenkins:
-            connector_cfg = jenkins.model_dump() if hasattr(jenkins, "model_dump") else {}
+            connector_cfg = (
+                jenkins.model_dump() if hasattr(jenkins, "model_dump") else {}
+            )
 
     connector = JenkinsConnector(connector_cfg)
     connector.connect()
@@ -353,13 +363,13 @@ if __name__ == "__main__":
     print("\n🔌  Testing Jenkins Connector\n")
 
     config = {
-        "url"     : os.environ.get("JENKINS_URL", "http://localhost:8080"),
-        "api_key" : os.environ.get("JENKINS_TOKEN", ""),
+        "url": os.environ.get("JENKINS_URL", "http://localhost:8080"),
+        "api_key": os.environ.get("JENKINS_TOKEN", ""),
         "username": os.environ.get("JENKINS_USER", "admin"),
-        "jobs"    : {
-            "build" : "my-app-build",
+        "jobs": {
+            "build": "my-app-build",
             "deploy": "my-app-deploy",
-        }
+        },
     }
 
     connector = JenkinsConnector(config)

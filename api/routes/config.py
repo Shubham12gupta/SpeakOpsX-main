@@ -4,6 +4,7 @@ GET /api/config/validate — validate voice.config.yaml
 GET /api/config/intents  — list all voice commands
 GET /api/config/envs     — list environments
 """
+
 import sys
 import pathlib
 from fastapi import APIRouter, Request, Depends, HTTPException
@@ -13,7 +14,7 @@ sys.path.insert(0, str(ROOT))
 
 from api.models.response import ConfigResponse
 from api.middleware.auth import get_api_key
-from config.schema       import load_and_validate, get_all_intents
+from config.schema import load_and_validate, get_all_intents
 
 router = APIRouter()
 
@@ -21,11 +22,11 @@ router = APIRouter()
 # ── GET /api/config/validate ─────────────────────────
 @router.get("/config/validate", response_model=ConfigResponse)
 async def validate_config(
-    request : Request,
-    api_key : str = Depends(get_api_key),
+    request: Request,
+    api_key: str = Depends(get_api_key),
 ):
     try:
-        config     = load_and_validate()
+        config = load_and_validate()
         connectors = []
         if config.connectors:
             for name in ["kubernetes", "jenkins", "argocd", "grafana"]:
@@ -35,20 +36,24 @@ async def validate_config(
         intents = get_all_intents(config)
 
         return ConfigResponse(
-            valid          = True,
-            project        = config.meta.project_name,
-            version        = config.meta.version,
-            environments   = list(config.environments.keys()),
-            connectors     = connectors,
-            total_intents  = len(intents),
+            valid=True,
+            project=config.meta.project_name,
+            version=config.meta.version,
+            environments=list(config.environments.keys()),
+            connectors=connectors,
+            total_intents=len(intents),
         )
 
     except FileNotFoundError:
         raise HTTPException(status_code=404, detail="voice.config.yaml not found")
     except ValueError as e:
         return ConfigResponse(
-            valid=False, project=None, version=None,
-            environments=[], connectors=[], total_intents=0,
+            valid=False,
+            project=None,
+            version=None,
+            environments=[],
+            connectors=[],
+            total_intents=0,
             errors=[str(e)],
         )
 
@@ -56,8 +61,8 @@ async def validate_config(
 # ── GET /api/config/intents ──────────────────────────
 @router.get("/config/intents")
 async def get_intents(
-    request : Request,
-    api_key : str = Depends(get_api_key),
+    request: Request,
+    api_key: str = Depends(get_api_key),
 ):
     config = request.app.state.config
     if not config:
@@ -70,8 +75,8 @@ async def get_intents(
 # ── GET /api/config/envs ─────────────────────────────
 @router.get("/config/envs")
 async def get_environments(
-    request : Request,
-    api_key : str = Depends(get_api_key),
+    request: Request,
+    api_key: str = Depends(get_api_key),
 ):
     config = request.app.state.config
     if not config:
@@ -79,7 +84,7 @@ async def get_environments(
 
     envs = {
         name: {
-            "namespace"   : env.namespace,
+            "namespace": env.namespace,
             "auto_confirm": env.auto_confirm,
             "restrictions": env.restrictions,
         }

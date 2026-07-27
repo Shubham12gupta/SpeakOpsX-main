@@ -5,6 +5,7 @@ GET  /api/watch/status   — current watcher status
 GET  /api/watch/alerts   — active alerts
 WS   /api/watch/stream   — WebSocket real-time stream
 """
+
 import sys
 import json
 import asyncio
@@ -55,8 +56,8 @@ manager = ConnectionManager()
 # ═══════════════════════════════════════════════════════
 @router.get("/watch/status")
 async def watch_status(
-    request : Request,
-    api_key : str = Depends(get_api_key),
+    request: Request,
+    api_key: str = Depends(get_api_key),
 ):
     watcher = getattr(request.app.state, "watcher", None)
     if not watcher:
@@ -69,10 +70,10 @@ async def watch_status(
 # ═══════════════════════════════════════════════════════
 @router.get("/watch/alerts")
 async def get_alerts(
-    limit          : int  = Query(20),
+    limit: int = Query(20),
     unresolved_only: bool = Query(False),
-    request        : Request = None,
-    api_key        : str = Depends(get_api_key),
+    request: Request = None,
+    api_key: str = Depends(get_api_key),
 ):
     watcher = getattr(request.app.state, "watcher", None)
     if not watcher:
@@ -88,8 +89,8 @@ async def get_alerts(
 @router.post("/watch/resolve/{alert_id}")
 async def resolve_alert(
     alert_id: str,
-    request : Request,
-    api_key : str = Depends(get_api_key),
+    request: Request,
+    api_key: str = Depends(get_api_key),
 ):
     watcher = getattr(request.app.state, "watcher", None)
     if not watcher:
@@ -108,38 +109,48 @@ async def watch_stream(websocket: WebSocket, request: Request = None):
 
     try:
         # send initial state
-        app     = websocket.app if hasattr(websocket, 'app') else None
+        app = websocket.app if hasattr(websocket, "app") else None
         watcher = getattr(app.state if app else None, "watcher", None)
 
-        await websocket.send_json({
-            "type"     : "connected",
-            "message"  : "SpeakOpsX real-time stream connected",
-            "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        })
+        await websocket.send_json(
+            {
+                "type": "connected",
+                "message": "SpeakOpsX real-time stream connected",
+                "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            }
+        )
 
         if watcher:
-            await websocket.send_json({
-                "type"  : "status",
-                "data"  : watcher.get_status(),
-            })
+            await websocket.send_json(
+                {
+                    "type": "status",
+                    "data": watcher.get_status(),
+                }
+            )
             alerts = watcher.get_alerts(limit=5, unresolved_only=True)
             if alerts:
-                await websocket.send_json({
-                    "type"  : "alerts",
-                    "data"  : alerts,
-                })
+                await websocket.send_json(
+                    {
+                        "type": "alerts",
+                        "data": alerts,
+                    }
+                )
 
         # keep alive + listen
         while True:
             try:
                 data = await asyncio.wait_for(websocket.receive_text(), timeout=25)
-                msg  = json.loads(data)
+                msg = json.loads(data)
 
                 if msg.get("type") == "ping":
-                    await websocket.send_json({
-                        "type"     : "pong",
-                        "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-                    })
+                    await websocket.send_json(
+                        {
+                            "type": "pong",
+                            "timestamp": datetime.datetime.now(
+                                datetime.timezone.utc
+                            ).isoformat(),
+                        }
+                    )
 
                 elif msg.get("type") == "get_alerts":
                     if watcher:
@@ -148,10 +159,14 @@ async def watch_stream(websocket: WebSocket, request: Request = None):
 
             except asyncio.TimeoutError:
                 # heartbeat
-                await websocket.send_json({
-                    "type"     : "heartbeat",
-                    "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-                })
+                await websocket.send_json(
+                    {
+                        "type": "heartbeat",
+                        "timestamp": datetime.datetime.now(
+                            datetime.timezone.utc
+                        ).isoformat(),
+                    }
+                )
 
     except WebSocketDisconnect:
         manager.disconnect(websocket)
@@ -161,7 +176,9 @@ async def watch_stream(websocket: WebSocket, request: Request = None):
 # BROADCAST HELPER — called by watcher callbacks
 # ═══════════════════════════════════════════════════════
 async def broadcast_alert(alert_dict: dict):
-    await manager.broadcast({
-        "type": "alert",
-        "data": alert_dict,
-    })
+    await manager.broadcast(
+        {
+            "type": "alert",
+            "data": alert_dict,
+        }
+    )

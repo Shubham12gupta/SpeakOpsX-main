@@ -10,4 +10,4 @@ numpy
 scipy
 pyaudio
 faster-whisper
-cryptography
+cryptographywebrtcvad

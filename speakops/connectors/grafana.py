@@ -8,10 +8,23 @@ from typing import Dict, Any, Optional
 # RESULT BUILDER
 # ═══════════════════════════════════════════════════════
 def ok(operation: str, data: Any, summary: str) -> Dict:
-    return {"success": True, "operation": operation, "data": data, "summary": summary, "error": None}
+    return {
+        "success": True,
+        "operation": operation,
+        "data": data,
+        "summary": summary,
+        "error": None,
+    }
+
 
 def err(operation: str, error: str) -> Dict:
-    return {"success": False, "operation": operation, "data": None, "summary": f"Failed: {error}", "error": error}
+    return {
+        "success": False,
+        "operation": operation,
+        "data": None,
+        "summary": f"Failed: {error}",
+        "error": error,
+    }
 
 
 # ═══════════════════════════════════════════════════════
@@ -20,12 +33,12 @@ def err(operation: str, error: str) -> Dict:
 class GrafanaConnector:
 
     def __init__(self, connector_config: Dict):
-        self.config     = connector_config
-        self.url        = self._resolve(connector_config.get("url", "")).rstrip("/")
-        self.token      = self._resolve(connector_config.get("api_key", ""))
+        self.config = connector_config
+        self.url = self._resolve(connector_config.get("url", "")).rstrip("/")
+        self.token = self._resolve(connector_config.get("api_key", ""))
         self.dashboards = connector_config.get("dashboards", {})
-        self.connected  = False
-        self.session    = None
+        self.connected = False
+        self.session = None
 
     def _resolve(self, value: str) -> str:
         if value and value.startswith("${") and value.endswith("}"):
@@ -40,10 +53,12 @@ class GrafanaConnector:
             raise ConnectionError("Grafana URL not configured")
 
         self.session = requests.Session()
-        self.session.headers.update({
-            "Authorization": f"Bearer {self.token}",
-            "Content-Type" : "application/json",
-        })
+        self.session.headers.update(
+            {
+                "Authorization": f"Bearer {self.token}",
+                "Content-Type": "application/json",
+            }
+        )
         self.connected = True
         return True
 
@@ -65,10 +80,10 @@ class GrafanaConnector:
             self.connect()
 
         routes = {
-            "open_dashboard" : self.open_dashboard,
-            "fetch_metrics"  : self.fetch_metrics,
-            "get_alerts"     : self.get_alerts,
-            "get_dashboards" : self.get_dashboards,
+            "open_dashboard": self.open_dashboard,
+            "fetch_metrics": self.fetch_metrics,
+            "get_alerts": self.get_alerts,
+            "get_dashboards": self.get_dashboards,
             "get_datasources": self.get_datasources,
         }
 
@@ -96,8 +111,7 @@ class GrafanaConnector:
             dashboard_url = f"{self.url}/dashboards"
         else:
             resp = self.session.get(
-                f"{self.url}/api/dashboards/uid/{dashboard_uid}",
-                timeout=10
+                f"{self.url}/api/dashboards/uid/{dashboard_uid}", timeout=10
             )
             if resp.status_code == 200:
                 slug = resp.json().get("meta", {}).get("slug", dashboard_uid)
@@ -114,7 +128,7 @@ class GrafanaConnector:
         return ok(
             "open_dashboard",
             {"dashboard": dashboard_key, "url": dashboard_url, "opened": opened},
-            f"Dashboard '{dashboard_key}' opened — {dashboard_url}"
+            f"Dashboard '{dashboard_key}' opened — {dashboard_url}",
         )
 
     # ───────────────────────────────────────────────────
@@ -129,16 +143,15 @@ class GrafanaConnector:
             return err("fetch_metrics", "Could not fetch datasources")
 
         datasources = ds_resp.json()
-        prometheus  = next(
-            (d for d in datasources if d.get("type") == "prometheus"),
-            None
+        prometheus = next(
+            (d for d in datasources if d.get("type") == "prometheus"), None
         )
 
         if not prometheus:
             return ok(
                 "fetch_metrics",
                 {"service": service, "note": "No Prometheus datasource found"},
-                f"No Prometheus datasource configured in Grafana"
+                f"No Prometheus datasource configured in Grafana",
             )
 
         ds_uid = prometheus.get("uid", "")
@@ -152,7 +165,7 @@ class GrafanaConnector:
             ]
         else:
             queries = [
-                'sum(rate(http_requests_total[5m])) by (service)',
+                "sum(rate(http_requests_total[5m])) by (service)",
             ]
 
         metrics_data = []
@@ -160,33 +173,38 @@ class GrafanaConnector:
             resp = self.session.post(
                 f"{self.url}/api/ds/query",
                 json={
-                    "queries": [{
-                        "datasourceId": prometheus.get("id"),
-                        "expr"        : query,
-                        "refId"       : "A",
-                    }],
+                    "queries": [
+                        {
+                            "datasourceId": prometheus.get("id"),
+                            "expr": query,
+                            "refId": "A",
+                        }
+                    ],
                     "from": "now-5m",
-                    "to"  : "now",
+                    "to": "now",
                 },
-                timeout=10
+                timeout=10,
             )
             if resp.status_code == 200:
                 results = resp.json().get("results", {})
-                metrics_data.append({
-                    "query": query,
-                    "data" : results,
-                })
+                metrics_data.append(
+                    {
+                        "query": query,
+                        "data": results,
+                    }
+                )
 
         summary = f"Metrics fetched for {'service: ' + service if service else 'all services'}"
-        return ok("fetch_metrics", {"metrics": metrics_data, "service": service}, summary)
+        return ok(
+            "fetch_metrics", {"metrics": metrics_data, "service": service}, summary
+        )
 
     # ───────────────────────────────────────────────────
     # GET ALERTS
     # ───────────────────────────────────────────────────
     def get_alerts(self, params: Dict) -> Dict:
         resp = self.session.get(
-            f"{self.url}/api/alertmanager/grafana/api/v2/alerts",
-            timeout=10
+            f"{self.url}/api/alertmanager/grafana/api/v2/alerts", timeout=10
         )
 
         if resp.status_code == 404:
@@ -200,43 +218,47 @@ class GrafanaConnector:
         if not isinstance(alerts, list):
             alerts = []
 
-        firing   = [a for a in alerts if a.get("state") == "alerting" or a.get("status", {}).get("state") == "active"]
-        pending  = [a for a in alerts if a.get("state") == "pending"]
-        ok_alerts= [a for a in alerts if a.get("state") == "ok"]
+        firing = [
+            a
+            for a in alerts
+            if a.get("state") == "alerting"
+            or a.get("status", {}).get("state") == "active"
+        ]
+        pending = [a for a in alerts if a.get("state") == "pending"]
+        ok_alerts = [a for a in alerts if a.get("state") == "ok"]
 
         if not firing and not pending:
             summary = "No active alerts — all clear"
         else:
             parts = []
-            if firing : parts.append(f"{len(firing)} firing")
-            if pending: parts.append(f"{len(pending)} pending")
+            if firing:
+                parts.append(f"{len(firing)} firing")
+            if pending:
+                parts.append(f"{len(pending)} pending")
             summary = "Alerts: " + ", ".join(parts)
 
         return ok(
             "get_alerts",
             {
-                "firing" : firing[:5],
+                "firing": firing[:5],
                 "pending": pending[:5],
-                "ok"     : len(ok_alerts),
-                "total"  : len(alerts),
+                "ok": len(ok_alerts),
+                "total": len(alerts),
             },
-            summary
+            summary,
         )
 
     # ───────────────────────────────────────────────────
     # GET DASHBOARDS LIST
     # ───────────────────────────────────────────────────
     def get_dashboards(self, params: Dict) -> Dict:
-        resp = self.session.get(
-            f"{self.url}/api/search?type=dash-db",
-            timeout=10
-        )
+        resp = self.session.get(f"{self.url}/api/search?type=dash-db", timeout=10)
 
         if resp.status_code != 200:
             return err("get_dashboards", f"Grafana returned {resp.status_code}")
 
         dashboards = resp.json()
-        dash_list  = [
+        dash_list = [
             {"title": d.get("title"), "uid": d.get("uid"), "url": d.get("url")}
             for d in dashboards
         ]
@@ -244,7 +266,7 @@ class GrafanaConnector:
         return ok(
             "get_dashboards",
             {"dashboards": dash_list, "count": len(dash_list)},
-            f"{len(dash_list)} dashboards available"
+            f"{len(dash_list)} dashboards available",
         )
 
     # ───────────────────────────────────────────────────
@@ -265,7 +287,7 @@ class GrafanaConnector:
         return ok(
             "get_datasources",
             {"datasources": ds_list},
-            f"{len(ds_list)} datasources: {', '.join(d['name'] for d in ds_list)}"
+            f"{len(ds_list)} datasources: {', '.join(d['name'] for d in ds_list)}",
         )
 
 
@@ -277,7 +299,9 @@ def create_connector(config_obj) -> GrafanaConnector:
     if hasattr(config_obj, "connectors") and config_obj.connectors:
         grafana = config_obj.connectors.grafana
         if grafana:
-            connector_cfg = grafana.model_dump() if hasattr(grafana, "model_dump") else {}
+            connector_cfg = (
+                grafana.model_dump() if hasattr(grafana, "model_dump") else {}
+            )
 
     connector = GrafanaConnector(connector_cfg)
     connector.connect()
@@ -291,12 +315,12 @@ if __name__ == "__main__":
     print("\n🔌  Testing Grafana Connector\n")
 
     config = {
-        "url"       : os.environ.get("GRAFANA_URL", "http://localhost:3000"),
-        "api_key"   : os.environ.get("GRAFANA_TOKEN", ""),
+        "url": os.environ.get("GRAFANA_URL", "http://localhost:3000"),
+        "api_key": os.environ.get("GRAFANA_TOKEN", ""),
         "dashboards": {
             "default": "cluster-overview",
-            "infra"  : "infrastructure-health",
-        }
+            "infra": "infrastructure-health",
+        },
     }
 
     connector = GrafanaConnector(config)
